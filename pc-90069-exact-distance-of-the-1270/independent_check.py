@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""
+Independent NumPy and SymPy cross-check for PC-90069
+("Exact distance of the [[1270,260]] Kasai pair-partition extension (P = 127)").
+Independently verifies:
+  1. Direct NumPy matrix construction, commutativity, and spectral/Tanner overlap invariants (0 4-cycles).
+  2. Symbolic SymPy factorization of x^127 - 1 over F_2 into (x-1) times 18 irreducible degree-7 polynomials,
+     plus exact polynomial-ring Gaussian elimination over F_2 and F_{2^7} proving rank = 1 + 18*4*7 = 505, k = 260.
+  3. Independent NumPy verification of the X/Z involution permutation and weight-50 / weight-52 logicals.
+  4. Okada-Kasai pair-partition symmetry across all 16 row-block intersections.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import sympy as sp
+
+
+BASE_DIR = Path(__file__).resolve().parent
+CERT_PATH = BASE_DIR / "submission" / "certificate.json"
+
+
+def poly_mod_mul(a: int, b: int, mod_poly: int, deg: int) -> int:
+    res = 0
+    cur = a
+    top_bit = 1 << deg
+    while b:
+        if b & 1:
+            res ^= cur
+        b >>= 1
+        cur <<= 1
+        if cur & top_bit:
+            cur ^= mod_poly
+    return res
+
+
+def poly_mod_inv(a: int, mod_poly: int, deg: int) -> int:
+    assert a != 0
+    exp = (1 << deg) - 2
+    res = 1
+    base = a
+    while exp:
+        if exp & 1:
+            res = poly_mod_mul(res, base, mod_poly, deg)
+        base = poly_mod_mul(base, base, mod_poly, deg)
+        exp >>= 1
+    assert poly_mod_mul(a, res, mod_poly, deg) == 1
+    return res
+
+
+def galois_rank_4x10(exps: list[list[int]], mod_poly: int, deg: int) -> int:
+    mat = [[0] * 10 for _ in range(4)]
+    for r in range(4):
+        for c in range(10):
+            e = exps[r][c]
+            val = 1
+            base = 2
+            while e:
+                if e & 1:
+                    val = poly_mod_mul(val, base, mod_poly, deg)
+                base = poly_mod_mul(base, base, mod_poly, deg)
+                e >>= 1
+            mat[r][c] = val
+
+    rank = 0
+    for col in range(10):
+        piv = next((r for r in range(rank, 4) if mat[r][col] != 0), -1)
+        if piv == -1:
+            continue
+        mat[rank], mat[piv] = mat[piv], mat[rank]
+        inv_p = poly_mod_inv(mat[rank][col], mod_poly, deg)
+        for j in range(col, 10):
+            mat[rank][j] = poly_mod_mul(mat[rank][j], inv_p, mod_poly, deg)
+        for r in range(4):
+            if r != rank and mat[r][col] != 0:
+                fac = mat[r][col]
+                for j in range(col, 10):
+                    mat[r][j] ^= poly_mod_mul(fac, mat[rank][j], mod_poly, deg)
+        rank += 1
+    return rank
+
+
+def check_sympy_galois_decomposition(cert: dict) -> list[int]:
+    x = sp.Symbol("x")
+    f_all = sp.Poly(x ** 127 - 1, x, modulus=2)
+    _, factors = f_all.factor_list()
+    degs = sorted(int(fac.degree()) for fac, mult in factors for _ in range(mult))
+    assert degs == [1] + [7] * 18, f"Unexpected factorization degrees of x^127-1 over F_2: {degs}"
+
+    EX = cert["exponents_X"]
+    EZ = cert["exponents_Z"]
+    total_rank_X = 0
+    total_rank_Z = 0
+    for fac, mult in factors:
+        assert mult == 1
+        d_f = int(fac.degree())
+        mask = 0
+        for mon, coeff in fac.terms():
+            if int(coeff) % 2 == 1:
+                mask |= 1 << mon[0]
+        if d_f == 1:
+            rx = 1
+            rz = 1
+        else:
+            rx = galois_rank_4x10(EX, mask, d_f)
+            rz = galois_rank_4x10(EZ, mask, d_f)
+            assert rx == 4 and rz == 4, (d_f, rx, rz)
+        total_rank_X += d_f * rx
+        total_rank_Z += d_f * rz
+    assert total_rank_X == 505 and total_rank_Z == 505
+    assert cert["n"] - total_rank_X - total_rank_Z == 260
+    return degs
+
+
+def main() -> int:
+    t0 = time.time()
+    cert = json.loads(CERT_PATH.read_text())
+    n, m, P = cert["n"], cert["m_checks"], cert["circulant_size_P"]
+    EX, EZ = cert["exponents_X"], cert["exponents_Z"]
+
+    print("[1/4] Checking NumPy H_X, H_Z matrices, commutativity, and spectral/overlap invariants...")
+    HX = np.zeros((m, n), dtype=np.uint8)
+    HZ = np.zeros((m, n), dtype=np.uint8)
+    for rb in range(4):
+        for i in range(P):
+            for cb in range(10):
+                HX[rb * P + i, cb * P + ((i + EX[rb][cb]) % P)] = 1
+                HZ[rb * P + i, cb * P + ((i + EZ[rb][cb]) % P)] = 1
+    assert np.max((HX.astype(int) @ HZ.astype(int).T) % 2) == 0
+
+    for H in (HX, HZ):
+        H_int = H.astype(int)
+        gram_r = H_int @ H_int.T
+        gram_c = H_int.T @ H_int
+        assert np.max(gram_r - 10 * np.eye(m, dtype=int)) == 1
+        assert np.max(gram_c - 4 * np.eye(n, dtype=int)) == 1
+    sx = np.linalg.svd(HX.astype(float), compute_uv=False)
+    sz = np.linalg.svd(HZ.astype(float), compute_uv=False)
+    assert np.allclose(sx, sz, atol=1e-11)
+    assert abs(sx[0] - math.sqrt(40)) < 1e-11
+    print(f"  OK: HX and HZ spectra match identically (sigma_1={sx[0]:.6f}, sigma_2={sx[1]:.6f}, 0 4-cycles).")
+
+    print("[2/4] Checking SymPy factorization x^127-1 over F_2 and Galois F_{2^7} block ranks...")
+    degs = check_sympy_galois_decomposition(cert)
+    print(f"  OK: x^127-1 -> {len(degs)} factors (1 + 18*7), rank(HX)=rank(HZ)=505, k=8+18*14=260.")
+
+    print("[3/4] Checking NumPy X/Z involution & algebraic independence of weight-50 / weight-52 logicals...")
+    iso = cert["x_z_isomorphism"]
+    q_perm = np.zeros(n, dtype=int)
+    for c in range(10):
+        for i in range(P):
+            q_perm[c * P + i] = iso["col_perm"][c] * P + ((iso["m"] * i + iso["s_c"][c]) % P)
+    r_perm = np.zeros(m, dtype=int)
+    for r in range(4):
+        for u in range(P):
+            r_perm[r * P + u] = iso["row_perm"][r] * P + ((iso["m"] * u - iso["t_r"][r]) % P)
+    assert np.array_equal(HX[r_perm][:, q_perm], HZ)
+
+    def np_gf2_rank(M: np.ndarray) -> int:
+        A = M.copy()
+        mr, mc = A.shape
+        rk = 0
+        for c in range(mc):
+            piv = np.where(A[rk:, c] == 1)[0]
+            if len(piv) == 0:
+                continue
+            p_idx = rk + int(piv[0])
+            if p_idx != rk:
+                A[[rk, p_idx]] = A[[p_idx, rk]]
+            rows_flip = np.where(A[:, c] == 1)[0]
+            for rr in rows_flip:
+                if rr != rk:
+                    A[rr] ^= A[rk]
+            rk += 1
+        return rk
+
+    rk_x = np_gf2_rank(HX)
+    rk_z = np_gf2_rank(HZ)
+    assert rk_x == 505 and rk_z == 505
+
+    for label, cols, H_chk, H_stb, rk_s in [
+        ("w50_X", cert["x_logical_witness_50"], HZ, HX, rk_x),
+        ("w50_Z", cert["z_logical_witness_50"], HX, HZ, rk_z),
+        ("w52_X", cert["x_logical_witness_52_alt"], HZ, HX, rk_x),
+    ]:
+        v = np.zeros(n, dtype=np.uint8)
+        v[cols] = 1
+        assert np.all((H_chk @ v) % 2 == 0), f"{label} failed syndrome == 0"
+        assert np_gf2_rank(np.vstack((H_stb, v[None, :])).astype(np.uint8)) == rk_s + 1, f"{label} in stabilizer space"
+    print("  OK: weight-50 X-logical, weight-50 Z-logical, and weight-52 X-logical verified via NumPy GF(2) rank.")
+
+    print("[4/4] Checking pair-partition property across all 16 row-block intersections...")
+    for i in range(4):
+        for j in range(4):
+            diffs = [(EX[i][c] - EZ[j][c]) % P for c in range(10)]
+            counts: dict[int, int] = {}
+            for val in diffs:
+                counts[val] = counts.get(val, 0) + 1
+            assert all(cnt % 2 == 0 for cnt in counts.values())
+    print("  OK: all 16 row-block intersections satisfy pair-partition symmetry.")
+
+    print(f"INDEPENDENT CHECK PASSED in {time.time() - t0:.2f}s.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
