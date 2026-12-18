@@ -1,0 +1,18 @@
+$ OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 python3 -I -B verify.py
+[PASS] Exact rational checks: DELTA_LO=0.004970 (497/100000), c1/c2/w1/w2 verified.
+[PASS] Full unblocked ED witnesses: Np(B)=0.759174400769, Np(A)=0.764169711408, delta_hi=0.004995310640
+[PASS] Exact Fraction 4D partition verified: 1070715 leaves (1070715 positive-vol), 0 overlaps, exact vol sum = 7.476357474506, reason counts={1: 3497, 3: 819579, 4: 199162, 7: 18659, 9: 16310, 5: 10926, 6: 2582}
+[PASS] Independent SciPy ED spot-checks passed on 5 distinct leaf-code classes [3, 4, 5, 6, 7].
+[PASS] 6/6 adversarial negative/mutation controls rejected as expected.
+FINAL CERTIFIED BOUNDS: 0.004970 <= delta <= 0.004995310640
+[exit code: 0]
+
+$ OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 python3 -I -B independent_check.py
+[PASS] Exact rational OLS vectors c1, c2 verified.
+[PASS] Class B witness: Np=0.759174400769, gap=2406.031518, o1=291.990001, o2=314.009999, rms=0.00014604, S^2(n=4)=[0.0, 2.0, -0.0, 2.0, 2.0, 6.0], d31=-0.0055001
+[PASS] Class A witness: Np=0.764169711408, gap=2390.000100, o1=292.009999, o2=313.990001, rms=0.00019213, S^2(n=4)=[-0.0, 2.0, -0.0, 2.0, 2.0, 6.0], d31=0.0055001
+[PASS] Independent upper bound delta_hi = 0.004995310640
+[PASS] pB_in 2nd-order CG enclosure verified on 5 random perturbations (max_frac=0.0007 <= 1.0)
+[PASS] pA_in 2nd-order CG enclosure verified on 5 random perturbations (max_frac=0.0003 <= 1.0)
+ALL INDEPENDENT CHECKS PASSED.
+[exit code: 0]
