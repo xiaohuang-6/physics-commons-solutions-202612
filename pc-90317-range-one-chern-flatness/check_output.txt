@@ -1,0 +1,34 @@
+$ OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 python3 -I -B verify.py
+=== PC-90317 ZERO-FLOAT EXACT VERIFIER ===
+[PASS] k=1, N=2 witness: exact range-1 Hermiticity, continuous T^2 eps <= 514/100000 (486 2D Bernstein nodes), exact Chern c=1 via 3D homotopy (54 3D nodes)
+[PASS] k=2, N=4 PH witness: exact range-1 Hermiticity & PH symmetry, continuous T^2 eps <= 19/1000000 (120 2D Bernstein nodes), exact Chern c=1 via 3D homotopy (54 3D nodes)
+[PASS] Theorem 1 (9k compression): exact K_3 Kronecker/interpolation, ||K_3||_1 = 25/9, gap open at eps=1/10 in (1099/8100, 3067/4050)
+[PASS] Theorem 4 (LLL constants at M0=20): Poincare defect <= 4818106123151473441/2747562541336809000000 < 1/500, quadrature error <= 40057783392294358848856753/165385082718602351332761600 < 1/4, truncation const <= 30611581/16983000 < 181/100
+
+=== ADVERSARIAL NEGATIVE / MUTATION CONTROLS (5/5 REJECTED AS EXPECTED) ===
+  [REJECTED] over_optimistic_subgrid_eps_k1_N2: k=1 spectral bound (lower) failed on chart (-1,-1)
+  [REJECTED] over_optimistic_eps_k2_N4: k=2 spectral polynomial p4 failed on chart (1,1)
+  [REJECTED] chern_sign_flip_k1_N2: k=1 3D homotopy failed on chart (1,1)
+  [REJECTED] trivial_chern0_flatband_k2_N4: k=2 3D homotopy det(K_tau) > 0 failed on chart (1,1)
+  [REJECTED] non_integer_corruption_k2_N4: k=2 v_num entry must be exact integer, got str
+
+ALL EXACT CHECKS AND NEGATIVE CONTROLS PASSED.
+
+$ OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 python3 -I -B independent_check.py
+=== PC-90317 INDEPENDENT NUMERICAL CROSS-CHECK ===
+[PASS] k=1, N=2 witness: eps_grid256=5.130581070e-03, eps_cont=5.131901005e-03 <= 5.140000000e-03, c_FHS=1.000000, c_Berry64=1.000000
+[PASS] k=2, N=4 PH witness: eps_grid256=1.816676234e-05, eps_cont=1.816924392e-05 <= 1.900000000e-05, c_FHS=1.000000, c_Berry64=1.000000, PH_err=2.22e-15
+[PASS] Theorem 1 (9k compression): N=14 -> dim(W)=9 <= 9, eps_orig=6.407367e-02 -> eps_W=5.402494e-02 <= bound 1.226648e-01, c_W=1.000000
+[PASS] Theorem 4 Poisson idempotency: ||P_{1,M}^2 - P_{1,M}||_op <= 9*exp(-pi/2*M^2) + 1e-15 (FP64) verified for M=2..5
+[PASS] LLL (L=1, M=4, k= 1, N= 16): eps=5.316560e-02 <= 4.158e-01, c=1.000000, log(1/eps)/k=2.9343 > pi/2
+[PASS] LLL (L=2, M=4, k= 4, N= 64): eps=1.567562e-04 <= 1.867e-03, c=1.000000, log(1/eps)/k=2.1902 > pi/2
+[PASS] LLL (L=3, M=4, k= 9, N=144): eps=2.542732e-08 <= 4.835e-07, c=1.000000, log(1/eps)/k=1.9430 > pi/2
+[PASS] LLL (L=3, M=6, k= 9, N=324): eps=3.905798e-08 <= 4.833e-07, c=1.000000, log(1/eps)/k=1.8954 > pi/2
+[PASS] LLL (L=4, M=5, k=16, N=400): eps=2.907063e-13 <= 6.081e-12, c=1.000000, log(1/eps)/k=1.8042 > pi/2
+[PASS] Monotonicity padding (k=5,6,7 from L=2, M=4): eps unchanged and c=1.000000
+[PASS] 2-band folded QWZ projection range-(1,1) -> k=1, N=2: eps=5.290104e-02, c=1.000000, log(1/eps)/R=2.9393
+[PASS] 2-band folded QWZ projection range-(2,2) -> k=4, N=8: eps=2.471398e-02, c=1.000000, log(1/eps)/R=1.8502
+[PASS] 2-band folded QWZ projection range-(3,3) -> k=9, N=18: eps=1.194973e-02, c=1.000000, log(1/eps)/R=1.4757
+[PASS] Theorem 5 Voronoi lattice geometry: square d_min^2=1.000000, hex d_min^2=0.384900, grid max=1.000000
+
+ALL INDEPENDENT NUMERICAL CROSS-CHECKS PASSED.

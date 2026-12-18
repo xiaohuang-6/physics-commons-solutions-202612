@@ -17,3 +17,4 @@ Each problem subdirectory contains:
 | Problem | Claim | Summary | Directory | Issue |
 | --- | --- | --- | --- | --- |
 | PC-12410 | partial result | 19 exact k_max(n) values (n in {1..12,14..18,20,22}), exact rational (7,3) Terwilliger SDP refutation (k_max(7)=2), n=101,102 Farkas LP breakthroughs below Rains' bound, and zero-float GV/MRRW1 rate bracket [0.18929, 0.31610] | [pc-12410-max-uniformity-n-qubit](./pc-12410-max-uniformity-n-qubit) | Pending |
+| PC-90317 | partial result | Proved eps_k > 0 for all k>=1 (9k compression + exterior-power UFD Stokes obstruction), LLL lower bound liminf log(1/eps_k)/k >= pi/2, and zero-float Bernstein bounds eps_1 <= 514/100000, eps_2 <= 19/1000000 | [pc-90317-range-one-chern-flatness](./pc-90317-range-one-chern-flatness) | Pending |
