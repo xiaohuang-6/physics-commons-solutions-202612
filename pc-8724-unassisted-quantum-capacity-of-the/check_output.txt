@@ -1,0 +1,54 @@
+=== verify.py ===
+[1/4] Verifying exact algebraic AD flagged decomposition, degradability, and p0 antidegradability...
+  -> Exact Q(sqrt(2)) antidegradability at p0 and rational AD degrading identities verified.
+[2/4] Verifying 10 Y-parity Sym^n witnesses in zero-float interval arithmetic...
+  crossover_n3_p0.1095   | n= 3 | p=219/2000 | I_c/n in [+0.0037717580, +0.0037717580] > Q1=+0.003188 | UB=+0.175439
+  superadd_n3_p0.1100    | n= 3 | p=11/100   | I_c/n in [+0.0028428388, +0.0028428388] > Q1=+0.000168 | UB=+0.172916
+  ysy_n5_p0.1120         | n= 5 | p=14/125   | I_c/n in [+0.0006179699, +0.0006179699] > Q1=-0.011838 | UB=+0.162870
+  ysy_n7_p0.1130         | n= 7 | p=113/1000 | I_c/n in [+0.0002269912, +0.0002269912] > Q1=-0.017798 | UB=+0.157874
+  ysy_n11_p0.1140        | n=11 | p=57/500   | I_c/n in [+0.0001255081, +0.0001255081] > Q1=-0.023729 | UB=+0.152896
+  ysy_n15_p0.1150        | n=15 | p=23/200   | I_c/n in [+0.0001032960, +0.0001032960] > Q1=-0.029631 | UB=+0.147936
+  ysy_n19_p0.1160        | n=19 | p=29/250   | I_c/n in [+0.0000672990, +0.0000672990] > Q1=-0.035505 | UB=+0.142994
+  ysy_n25_p0.1170        | n=25 | p=117/1000 | I_c/n in [+0.0000631821, +0.0000631821] > Q1=-0.041351 | UB=+0.138068
+  ysy_n27_p0.1175        | n=27 | p=47/400   | I_c/n in [+0.0000397924, +0.0000397924] > Q1=-0.044263 | UB=+0.135612
+  ysy_n29_p0.1180        | n=29 | p=59/500   | I_c/n in [+0.0000197571, +0.0000197572] > Q1=-0.047168 | UB=+0.133161
+[3/4] Verifying exact zero-float upper bounds & bounds table monotonicity...
+  -> All 16 table rows verified in zero-float interval arithmetic.
+[4/4] Running adversarial negative controls (>= 4 mutation tests)...
+  Control 1 (p = 3/20 > p0 rejected): PASS
+  Control 2 (product/unentangled state rejected): PASS
+[1/4] Verifying exact algebraic AD flagged decomposition, degradability, and p0 antidegradability...
+  Control 3 (out-of-range channel noise p=1/2 rejected): PASS
+[3/4] Verifying exact zero-float upper bounds & bounds table monotonicity...
+  Control 4 (inflated lower bound > UB rejected): PASS
+  Control 5 (tampered reported coherent information rejected): PASS
+ALL ZERO-FLOAT VERIFICATION CHECKS AND 5 ADVERSARIAL CONTROLS PASSED.
+VERIFY_EXIT=0
+
+=== independent_check.py ===
+=== 1. Direct Choi & Kraus check for Flagged AD Extension & p0 Antidegradability ===
+  p=0.0500000: decomp_err=6.66e-16, degrad_err=1.67e-16
+  p=0.1000000: decomp_err=7.77e-16, degrad_err=2.22e-16
+  p=0.1180000: decomp_err=4.44e-16, degrad_err=1.11e-16
+  p=0.1464466: decomp_err=4.44e-16, degrad_err=2.22e-16
+  Antidegradability Phi o C_p0^c == C_p0 max diff = 4.44e-16
+
+=== 2. Cross-check Y-parity Sym^n witnesses (complex Fourier Schur-Weyl + 2^{n+1} DM for n<=7) ===
+  crossover_n3_p0.1095  : Schur=+0.003771758003 (diff vs exact JSON=1.48e-16) | Full 2^4 DM=+0.003771758003 (diff=0.00e+00)
+  superadd_n3_p0.1100   : Schur=+0.002842838810 (diff vs exact JSON=2.96e-16) | Full 2^4 DM=+0.002842838810 (diff=4.44e-16)
+  ysy_n5_p0.1120        : Schur=+0.000617969984 (diff vs exact JSON=1.78e-16) | Full 2^6 DM=+0.000617969984 (diff=5.33e-16)
+  ysy_n7_p0.1130        : Schur=+0.000226991247 (diff vs exact JSON=1.27e-16) | Full 2^8 DM=+0.000226991247 (diff=3.81e-16)
+  ysy_n11_p0.1140       : Schur=+0.000125508167 (diff vs exact JSON=1.61e-16)
+  ysy_n15_p0.1150       : Schur=+0.000103296066 (diff vs exact JSON=1.18e-16)
+  ysy_n19_p0.1160       : Schur=+0.000067299016 (diff vs exact JSON=2.18e-13)
+  ysy_n25_p0.1170       : Schur=+0.000063182174 (diff vs exact JSON=2.85e-11)
+  ysy_n27_p0.1175       : Schur=+0.000039792590 (diff vs exact JSON=1.07e-10)
+  ysy_n29_p0.1180       : Schur=+0.000019789444 (diff vs exact JSON=3.22e-08)
+
+=== 2b. Summary on float64 conditioning at n=25..29 ===
+  ysy_n29_p0.1180 exact JSON = +0.000019757196 (> 0; float64 Fourier offset < 4e-8).
+
+=== 3. 100-digit mpmath check of bounds_table ===
+  -> All 16 bounds_table rows verified to < 1e-13 against 100-digit mpmath.
+INDEPENDENT CHECK PASSED.
+INDEP_EXIT=0
