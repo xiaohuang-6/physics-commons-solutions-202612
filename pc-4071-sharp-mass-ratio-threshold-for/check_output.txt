@@ -1,17 +1,18 @@
 === PC-4071 Pure-Integer Zero-Float Verifier ===
 Scale: 2^64 | I_PI in [3.141592653590, 3.141592653590]
-Step 1 PASS: Exact Rational algebraic identities (H_theta, wt1, SOS, 1/r1 convex) verified.
-Step 2 PASS: Exhaustive dyadic tiling verified on [0, 18/5] x [0, sqrt(a/(1+2a))] x ([0, 2] U [2, inf)).
+Step 1 PASS: Exact Rational algebraic identity spot-tests (H_theta, wt1, SOS, 1/r1 convex) verified.
+Step 2 PASS: Exhaustive dyadic tiling verified on [0, 18/5] x [0, sqrt(a/(1+2a))] x ([0, 2] U [2, inf)) (4,967 leaves, 18,725,208 cells).
 Step 3 RUNNING: Verifying 4967 active leaves via pure-int 2^64 interval arithmetic on 4 workers...
 Step 3 PASS: ALL 4967 leaves (18,725,208 cells) strictly < 1! max_R*_upper = 0.991997 < 1
 
 --- Adversarial & Mutation Controls ---
 Control 1 PASS: alpha=15 (unstable Efimov regime) rejected (R*_upper = 10.395071 >= 1)
-Control 2 PASS: Under-resolved 4x2 leaf grid on [7/2, 18/5] rejected (R*_upper = 15.213350 >= 1)
-Control 3 PASS: Gapped dyadic tree slab [5/8 vs 3/4] rejected by exact Rational volume/box audit
-Control 4 PASS: Truncated q_top=1/2 (< sqrt(alpha/(1+2*alpha))) rejected on [7/2, 18/5]
+Control 2 PASS: Under-resolved 8x2 leaf grid on [7/2, 18/5] rejected (R*_upper = 15.213350 >= 1)
+Control 3 PASS: Gapped dyadic tree slab [5/8 vs 3/4] rejected (Leaf box mismatch: [Fraction(3, 4), Fraction(5, 4), Fraction(0, 1), Fraction(5, 8), Fraction(0, 1), Fraction(2, 1)] != [Fraction(5, 8), Fraction(5, 4), Fraction(0, 1), Fraction(5, 8), Fraction(0, 1), Fraction(2, 1)])
+Control 4 PASS: Truncated q_top=1/2 rejected (Root q1=1/2 does not cover sqrt(a1/(1+2*a1)) for a1=18/5)
+Control 5 PASS: Invalid grid counts (Nu=-2, Ns=4 < 8) rejected cleanly via ValueError
 
-ALL CHECKS PASSED in 34.52s | Certified uniform stability: alpha <= 18/5 (m/M >= 5/18)
+ALL CHECKS PASSED in 37.78s | Certified uniform stability: alpha <= 18/5 (m/M >= 5/18)
 
 === PC-4071 Independent Numerical Cross-Check ===
 Loaded certificate.json: alpha_cert = 18/5 (3.600000), m/M = 5/18
@@ -29,4 +30,4 @@ Loaded certificate.json: alpha_cert = 18/5 (3.600000), m/M = 5/18
    alpha =  4.00 (m/M=0.2500): max R* = 0.840100  [< 1 (non-certified)]
    alpha =  4.86 (m/M=0.2058): max R* = 1.053462  [>= 1]
 
-INDEPENDENT CHECK PASSED in 1.34s.
+INDEPENDENT CHECK PASSED in 1.38s.

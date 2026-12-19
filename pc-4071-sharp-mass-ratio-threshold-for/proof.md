@@ -7,7 +7,7 @@ $$
 H_N(k_1, \dots, k_N) := \sum_{j=1}^N k_j^2 + \alpha \Bigl(\sum_{j=1}^N k_j\Bigr)^2 + \lambda.
 $$
 
-For $N = 1$ (one fermion plus one impurity at unitarity), there is no particle-exchange interaction term and the diagonal form is nonnegative for all $\alpha \ge 0$. Assume $N \ge 2$. On antisymmetric contact wavefunctions $\xi \in L^2_{\mathrm{as}}(\mathbb{R}^{3(N-1)})$ depending on $(N-1)$ fermion momenta, the regularized Bethe–Peierls quadratic form is
+For $N = 1$ (one fermion plus one impurity at unitarity), there is no particle-exchange interaction term and the diagonal form is nonnegative for all $\alpha \ge 0$. Assume $N \ge 2$. Notice consistency with Moser–Seiringer (2017, Eqs. (2.2)–(2.7)): setting their impurity-to-fermion mass parameter $m = 1/\alpha$, contact parameter $0$, and spectral shift $\mu = \lambda/(1+\alpha)$ gives diagonal multiplier $2\pi^2 \sqrt{H_{\mathrm{diag}}/(1+\alpha)}$ and exchange propagator $(1+\alpha)/D$, so dividing through matches the relative normalization below identically. On antisymmetric contact charges $\xi$ initially in the smooth compactly supported core $C_c^\infty(\mathbb{R}^{3(N-1)}) \cap L^2_{\mathrm{as}}$ (passing to the full form domain $H^{1/2}_{\mathrm{as}}(\mathbb{R}^{3(N-1)})$ by density using the fixed-$N$ charge form bounds of Moser–Seiringer 2017, §§2–3), the regularized Bethe–Peierls quadratic form is
 $$
 \Phi_N^\lambda[\xi] = N \frac{2\pi^2}{(1+\alpha)^{3/2}} \left[ \int_{\mathbb{R}^{3(N-1)}} |\xi(k_2, \dots, k_N)|^2 \sqrt{H_{\mathrm{diag}}(k_2, \dots, k_N)}\, d^3k_2\cdots d^3k_N \;+\; (N-1)\, c_0(\alpha) \int_{\mathbb{R}^{3N}} \frac{\overline{\xi(k_2, K)}\, \xi(k_1, K)}{k_1^2 + k_2^2 + E_K + \alpha (k_1 + k_2 + P_K)^2}\, d^3k_1\, d^3k_2\, dK \right],
 $$
@@ -21,17 +21,17 @@ and the diagonal dispersion weight is
 $$
 H_{\mathrm{diag}}(k_2, K) = H_{E_K, P_K}(k_2) := k_2^2 + E_K + \frac{\alpha}{1+\alpha}(k_2 + P_K)^2.
 $$
-(Notice that the $+ (N-1)$ sign in the off-diagonal term reflects fermionic antisymmetry $\xi \in L^2_{\mathrm{as}}$; our independent cross-check verifies directly that at $\lambda \to 0^+$, $N = 2$, $p = 1$, this normalization reproduces the known three-body Efimov collapse threshold $\alpha_{\mathrm{Efimov}} \approx 13.6069657$.)
+(Notice that the $+ (N-1)$ sign in the off-diagonal term reflects fermionic antisymmetry $\xi \in L^2_{\mathrm{as}}$, while the fixed-spectator estimate below acts on arbitrary spectator slices without assuming oddness of a single slice after shifting; our independent cross-check verifies directly that at $\lambda \to 0^+$, $N = 2$, $p = 1$, this normalization reproduces the known three-body Efimov collapse threshold $\alpha_{\mathrm{Efimov}} \approx 13.6069657$.)
 
 ---
 
 ## 2. Theorem 1 — Main Certified Stability Result
 
-**Theorem 1.** *For every mass ratio $\alpha = M/m \in [0, 18/5]$ (equivalently $m/M \ge 5/18 \approx 0.27778$), every fermion count $N \ge 1$, and every $\lambda > 0$, the Bethe–Peierls quadratic form satisfies*
+**Theorem 1.** *For every mass ratio $\alpha = M/m \in [0, 18/5]$ (equivalently $m/M \ge 5/18 \approx 0.27778$), every fermion count $N \ge 1$, and every $\lambda > 0$, there exists a uniform coercivity constant $\rho \le 0.991997 < 1$ (with $\rho = 0$ at $\alpha = 0$) such that the Bethe–Peierls quadratic form satisfies*
 $$
-\Phi_N^\lambda[\xi] \;\ge\; 0 \qquad \forall\, \xi \in H^{1/2}_{\mathrm{as}}(\mathbb{R}^{3(N-1)}).
+\Phi_N^\lambda[\xi] \;\ge\; (1 - \rho)\, D_0[\xi] \;\ge\; 0 \qquad \forall\, \xi \in H^{1/2}_{\mathrm{as}}(\mathbb{R}^{3(N-1)}),
 $$
-*Consequently, the contact quadratic form is closed and nonnegative uniformly in $N$, defining a semibounded self-adjoint Hamiltonian with zero $N$-body collapse for all $\alpha \le 3.60$.*
+*where $D_0[\xi] := N\frac{2\pi^2}{(1+\alpha)^{3/2}}\int |\xi|^2 \sqrt{H_{\mathrm{diag}}}\,dk_2\cdots dk_N$ is the full diagonal form. At each fixed $N \ge 2$ and $\lambda > 0$ ($\mu = \lambda/(1+\alpha) > 0$), strict coercivity $(1 - \rho) > 0$ together with the regular/charge splitting (Moser–Seiringer 2017, §§2–3, Eqs. (2.3)–(2.5)) establishes equivalence of the shifted contact form norm with the product $H^1 \times H^{1/2}$ norm and hence closedness; by shift invariance and taking $\mu \downarrow 0$ ($\lambda \downarrow 0$), the contact Hamiltonian is semibounded with lower bound $0$ uniformly in $N$ (with zero $N$-body collapse for all $\alpha \le 3.60$).*
 
 This rigorously improves the Moser–Seiringer (2017) uniform-stability bound ($m/M > m^* \approx 0.36$, i.e., $\alpha \lesssim 2.77$) by $+30.0\%$ in $\alpha$.
 
@@ -43,14 +43,15 @@ The proof combines three exact analytical reductions (Lemmas 1–3 below) with a
 
 ### Lemma 1 (Exact $N$-Reduction via Partition of Unity)
 
-*For every $N \ge 2$, $\lambda > 0$, and $\xi \in H^{1/2}_{\mathrm{as}}(\mathbb{R}^{3(N-1)})$,*
+*For every $N \ge 2$, $\lambda > 0$, and smooth compactly supported $\xi \in C_c^\infty(\mathbb{R}^{3(N-1)}) \cap L^2_{\mathrm{as}}$ (extending to $H^{1/2}_{\mathrm{as}}$ by density using fixed-$N$ charge form bounds), letting $D_1[\xi]$ denote the partition-allocated diagonal integral ($0 \le D_1 \le D_0$),*
 $$
-\Phi_N^\lambda[\xi] \;\ge\; N(N-1)\frac{2\pi^2}{(1+\alpha)^{3/2}} \int_{\mathbb{R}^{3(N-2)}} dK \; \mathcal{Q}_{E_K, P_K}[\xi(\cdot, K)],
+\Phi_N^\lambda[\xi] \;=\; D_0[\xi] + T_{\mathrm{off}}[\xi] \;\ge\; D_1[\xi] + T_{\mathrm{off}}[\xi] \;=\; N(N-1)\frac{2\pi^2}{(1+\alpha)^{3/2}} \int_{\mathbb{R}^{3(N-2)}} dK \; \mathcal{Q}_{E_K, P_K}[\xi(\cdot, K)],
 $$
-*where for any $E > 0$, $P \in \mathbb{R}^3$, and $f \in L^2(\mathbb{R}^3)$,*
+*where for any $E > 0$, $P \in \mathbb{R}^3$, and $f \in C_c^\infty(\mathbb{R}^3)$,*
 $$
 \mathcal{Q}_{E, P}[f] := \int_{\mathbb{R}^3} |f(k)|^2 \frac{k^2}{k^2 + E} \sqrt{H_{E, P}(k)}\, d^3k \;+\; c_0(\alpha) \int_{\mathbb{R}^6} \frac{\overline{f(k_2)}\, f(k_1)}{k_1^2 + k_2^2 + E + \alpha(k_1 + k_2 + P)^2}\, d^3k_1\, d^3k_2.
 $$
+*(Restricting initially to $C_c^\infty$ is essential because an unrestricted $L^2(\mathbb{R}^3)$ function such as $f(k) = (1+|k|)^{-2}$ is not in the form domain: $|f(k)|^2 \sqrt{H_{E,P}(k)} \sim |k|^{-3}$ yields a logarithmically divergent diagonal integral.)*
 
 *Proof.* Because $\sum_{j=2}^N k_j^2 + \lambda > 0$, we have the pointwise inequality
 $$
@@ -62,7 +63,7 @@ Multiplying the integrand $|\xi(k_2, \dots, k_N)|^2 \sqrt{H_{\mathrm{diag}}(k_2,
 
 ### Lemma 2 (Centered Shift, Exact Radial $H$-Identity, and $K_{\mathrm{even}} \succeq 0$)
 
-*Fix $E > 0$ and $P \in \mathbb{R}^3$. Define*
+*Fix $E > 0$ and $P \in \mathbb{R}^3$. On the isolated case $\alpha = 0$, $B \equiv 0$, $q_0 = 0$, $K_{\mathrm{odd}} \equiv 0$, so $\mathcal{Q}_{E,P}[f] \ge \langle f, W_{E,P} f\rangle$ holds identically with $\rho = 0$. For $\alpha > 0$ and $f \in C_c^\infty(\mathbb{R}^3)$, define*
 $$
 q_0 := -\frac{\alpha}{1+2\alpha} P, \qquad \widetilde{E} := E + \frac{\alpha}{1+2\alpha} P^2 > 0, \qquad \mathrm{hc}(\alpha) := \frac{1+2\alpha}{1+\alpha}.
 $$
@@ -90,15 +91,15 @@ $$
    $$
    \langle f_e, (A+B)^{-1} f_e \rangle = \langle f_e, (A-B)^{-1} f_e \rangle = \int_0^\infty ds\, e^{-s\widetilde{E}} \int_{\mathbb{R}^6} \overline{f_e(t_2)} f_e(t_1)\, e^{-s(t_1^2 + t_2^2)}\, e^{-\alpha s |t_1 - t_2|^2}\, dt_1\, dt_2 \;\ge\; 0
    $$
-   by Bochner positivity of the Gaussian convolution kernel $e^{-\alpha s |t_1 - t_2|^2}$. For $f_o$, antisymmetry yields $\langle f_o, (A+B)^{-1} f_o \rangle = \langle f_o, K_{\mathrm{odd}} f_o \rangle$. Since $A^2 - B^2$ is even in each variable and $B$ is odd in each variable, $P_o K_{\mathrm{odd}} P_o = K_{\mathrm{odd}}$ on all of $L^2(\mathbb{R}^3)$, so $\langle \tilde{f}, K \tilde{f}\rangle \ge \langle f_o, K_{\mathrm{odd}} f_o\rangle = \langle \tilde{f}, K_{\mathrm{odd}} \tilde{f}\rangle$. $\square$
+   by Bochner positivity of the Gaussian convolution kernel $e^{-\alpha s |t_1 - t_2|^2}$. For $f_o$, antisymmetry yields $\langle f_o, (A+B)^{-1} f_o \rangle = \langle f_o, K_{\mathrm{odd}} f_o \rangle$. Since $A^2 - B^2$ is even in each variable and $B$ is odd in each variable, $P_o K_{\mathrm{odd}} P_o = K_{\mathrm{odd}}$ on $C_c^\infty(\mathbb{R}^3)$ (and $W_{E,P}^{-1/2} K_{\mathrm{odd}} W_{E,P}^{-1/2}$ extends continuously to $L^2(\mathbb{R}^3)$ via Lemma 3), so $\langle \tilde{f}, K \tilde{f}\rangle \ge \langle f_o, K_{\mathrm{odd}} f_o\rangle = \langle \tilde{f}, K_{\mathrm{odd}} \tilde{f}\rangle$ for all $f \in C_c^\infty(\mathbb{R}^3)$. $\square$
 
-*(All algebraic identities in Lemma 2 are also verified symbolically in exact `Fraction` arithmetic in `verify.py` Step 1.)*
+*(The polynomial identities in Lemma 2 are proved by the direct expansions above and additionally spot-checked in exact `Fraction` arithmetic in `verify.py` Step 1.)*
 
 ---
 
 ### Lemma 3 (Schur Reduction, Scale Normalization, and $S^2$ Antipodal Rearrangement)
 
-*Rescale momenta by $\sqrt{\widetilde{E}}$ ($\tilde{k} = k/\sqrt{\widetilde{E}}$, $\tilde{t} = t/\sqrt{\widetilde{E}}$), choose axes so that $q_0 = -|q_0| \hat{e}_z$ (or arbitrary unit $\hat{e}_z$ if $q_0 = 0$), and define*
+*For $\alpha \in (0, 18/5]$, rescale momenta by $\sqrt{\widetilde{E}}$ ($\tilde{k} = k/\sqrt{\widetilde{E}}$, $\tilde{t} = t/\sqrt{\widetilde{E}}$), choose axes so that $q_0 = -|q_0| \hat{e}_z$ (or arbitrary unit $\hat{e}_z$ if $q_0 = 0$), and define*
 $$
 \hat{q} := \frac{|q_0|}{\sqrt{\widetilde{E}}} \in \Bigl[0, \sqrt{\frac{\alpha}{1+2\alpha}}\Bigr), \qquad \frac{E}{\widetilde{E}} = 1 - \frac{1+2\alpha}{\alpha}\hat{q}^2 \in (0, 1], \qquad \tau := |\tilde{t}_2| \ge 0.
 $$
@@ -110,14 +111,14 @@ $$
 $$
 w_{t1}(r_1, u_1) := \frac{r_1^2 + E/\widetilde{E}}{\mathrm{hc}(\alpha)\, t_1^2 + 1} \;=\; \frac{1}{\mathrm{hc}(\alpha)} + \frac{E/\widetilde{E} - \frac{1}{\mathrm{hc}(\alpha)} - \hat{q}^2 - 2\hat{q} r_1 u_1}{\mathrm{hc}(\alpha)\, t_1^2 + 1} \;\in\; (0, 1].
 $$
-*If $\sup_{\alpha, \hat{q}, \tau} \mathcal{R}^\star(\alpha, \hat{q}, \tau) < 1$, then $\mathcal{Q}_{E, P}[f] \ge 0$ for all $(E, P, f)$.*
+*If $\sup_{\alpha \in (0, 18/5],\, \hat{q},\, \tau} \mathcal{R}^\star(\alpha, \hat{q}, \tau) \le \rho < 1$, then $\mathcal{Q}_{E, P}[f] \ge (1 - \rho)\langle f, W_{E,P} f\rangle$ for all $(E, P)$ and $f \in C_c^\infty(\mathbb{R}^3)$ (and hence for all $\xi \in H^{1/2}_{\mathrm{as}}(\mathbb{R}^{3(N-1)})$ by density, yielding $\Phi_N^\lambda[\xi] \ge (1 - \rho) D_1[\xi]$ and, since $\Phi_N^\lambda \ge D_0 - \rho D_1 \ge (1-\rho) D_0$, strict coercivity $1-\rho > 0$).*
 
-*Proof.* Substituting $g = W_{E, P}^{1/2} f$ and applying Schur's test to the symmetric operator $T = c_0(\alpha) W_{E, P}^{-1/2} K_{\mathrm{odd}} W_{E, P}^{-1/2}$ with the strictly positive test function $\psi(k) = (W_{E,P}(k) H_{E,P}(k))^{-1/2}$ yields
+*Proof.* Substituting $g = W_{E, P}^{1/2} f$ and applying Schur's test to the symmetric operator $T = c_0(\alpha) W_{E, P}^{-1/2} K_{\mathrm{odd}} W_{E, P}^{-1/2}$ with the a.e. finite and strictly positive test function $\psi(k) = (W_{E,P}(k) H_{E,P}(k))^{-1/2}$ (on $\mathbb{R}^3 \setminus \{0\}$) yields
 $$
 \|T\| \;\le\; \sup_{\tilde{t}_2 \in \mathbb{R}^3} c_0(\alpha) \sqrt{\mathrm{hc}\, |\tilde{t}_2|^2 + 1} \int_{\mathbb{R}^3} \frac{\tilde{k}_1^2 + E/\widetilde{E}}{\tilde{k}_1^2\, (\mathrm{hc}\, |\tilde{t}_1|^2 + 1)}\, \frac{2\alpha |\tilde{t}_1 \cdot \tilde{t}_2|}{A^2 - B^2}\, d^3\tilde{t}_1,
 \qquad \tilde{k}_1 = \tilde{t}_1 - \hat{q}\hat{e}_z.
 $$
-Fix $s = |\tilde{t}_1| > 0$ and write $\tilde{t}_1 = s\omega$ ($\omega \in S^2$), $\tilde{t}_2 = \tau\hat{t}_2$ ($\hat{t}_2 \in S^2$). Then $A = (1+\alpha)(s^2 + \tau^2) + 1$ and $\mathrm{hc}\, s^2 + 1$ depend only on $s$, while $G(\omega \cdot \hat{t}_2) := \frac{|B|}{A^2 - B^2}$ is antipodal-even ($\omega \mapsto -\omega$) and strictly increasing in $|\omega \cdot \hat{t}_2|$. Symmetrizing the remaining angular factor over $\omega \leftrightarrow -\omega$ replaces $1/\tilde{k}_1^2 = (s^2 + \hat{q}^2 - 2 s \hat{q} (\omega\cdot\hat{e}_z))^{-1}$ by
+Fix $s = |\tilde{t}_1| > 0$ and write $\tilde{t}_1 = s\omega$ ($\omega \in S^2$), $\tilde{t}_2 = \tau\hat{t}_2$ ($\hat{t}_2 \in S^2$). Then $A = (1+\alpha)(s^2 + \tau^2) + 1$ and $\mathrm{hc}\, s^2 + 1$ depend only on $s$, while $G(\omega \cdot \hat{t}_2) := \frac{|B|}{A^2 - B^2}$ is antipodal-even ($\omega \mapsto -\omega$) and strictly increasing in $|\omega \cdot \hat{t}_2|$. Because the $|\tilde{k}_1|^{-2}$ singularity at $\tilde{k}_1 = 0$ is locally integrable in 3D, monotone truncation validates symmetrizing the remaining angular factor over $\omega \leftrightarrow -\omega$ (even at $s = \hat{q}$), replacing $1/\tilde{k}_1^2 = (s^2 + \hat{q}^2 - 2 s \hat{q} (\omega\cdot\hat{e}_z))^{-1}$ by
 $$
 \frac{1}{2}\Bigl(\frac{1}{s^2 + \hat{q}^2 - 2 s \hat{q} (\omega\cdot\hat{e}_z)} + \frac{1}{s^2 + \hat{q}^2 + 2 s \hat{q} (\omega\cdot\hat{e}_z)}\Bigr)
 = \frac{s^2 + \hat{q}^2}{(s^2 + \hat{q}^2)^2 - 4 s^2 \hat{q}^2 (\omega \cdot \hat{e}_z)^2},
@@ -132,7 +133,7 @@ To obtain rigorous, fast-converging upper bounds on $\mathcal{R}^\star(\alpha, \
 
 1. **Two-regime $\tau$ coverage:**
    - **Standard regime ($\tau \in [0, 2]$):** $s = \ln r_1 \in [-5.8, 3.8]$, $dr_1 = r_1\, ds$.
-   - **Inverse regime ($\tau \in [2, \infty)$):** substitute $\sigma := 1/\tau \in [0, 1/2]$ and rescale $r_1' = r_1 / \tau$ ($s = \ln r_1' \in [-5.8, 3.8]$), removing $\tau \to \infty$ degeneracy cleanly into smooth functions of $(\sigma, \sigma\hat{q})$.
+   - **Inverse regime ($\tau \in [2, \infty)$):** substitute $\sigma := 1/\tau \in [0, 1/2]$ and rescale $r_1' = r_1 / \tau$ ($s = \ln r_1' \in [-5.8, 3.8]$). In these variables the radial Jacobian supplies a factor $\tau$, the resolvent $(A_1^2 - B_1^2)^{-1}$ carries $\tau^{-2}$ (since $A_1 \mp B_1$ scales as $\tau^2$ times the $\sigma$-rescaled quadratic), and the outer prefactor contributes $\tau\sqrt{\mathrm{hc} + \sigma^2}$, so the overall $\tau$-powers cancel cleanly into smooth functions of $(\sigma, \sigma\hat{q})$ (retaining the $\sigma^2$ terms in both scaled denominators to keep $A \mp B > 0$ uniformly down to $\sigma = 0$).
 
 2. **$1/r_1$ Convex Sum-of-Squares (SOS) Denominator Bound:**
    Write $z = r_1 u_1 + \hat{q}$, $k_{1\perp}^2 = r_1^2(1 - u_1^2)$. Then
@@ -151,9 +152,9 @@ To obtain rigorous, fast-converging upper bounds on $\mathcal{R}^\star(\alpha, \
 
 4. **Zero-Float Pure-Integer Verification (`verify.py`):**
    Using 64-bit scaled integers ($S = 2^{64}$, `HI_BITS = 96` for $\pi$ via Machin's formula and $\ln 2$ via $2\operatorname{atanh}(1/3)$) and Python `Fraction` + `math.isqrt` only (zero floating-point arithmetic, zero NumPy/SciPy):
-   - Verifies exact rational algebraic identities (`verify_exact_algebra`).
-   - Audits complete binary dyadic tiling of $[0, 18/5] \times [0, \hat{q}_{\mathrm{top}}(\alpha)] \times ([0, 2] \cup [2, \infty))$ (`check_slab_tiling`), confirming $\hat{q}_{\mathrm{top}}^2 (1 + 2\alpha_1) \ge \alpha_1$ on every slab and exact rational volume conservation across 4,967 active leaves (`18,725,208` cells).
-   - Evaluates every leaf with outward-rounded pure-integer interval arithmetic, proving global upper bound $\max \mathcal{R}^\star_{\mathrm{upper}} = 0.991997 < 1$ across the entire domain.
+   - Verifies exact rational algebraic identity spot-tests (`verify_exact_algebra`), backed by the direct polynomial derivations in §§3–4.
+   - Audits complete binary dyadic tiling of $[0, 18/5] \times [0, \hat{q}_{\mathrm{top}}(\alpha)] \times ([0, 2] \cup [2, \infty))$ (`check_slab_tiling`), confirming $\alpha_{\mathrm{cert}} = 18/5$, $\hat{q}_{\mathrm{top}}^2 (1 + 2\alpha_1) \ge \alpha_1$ on every slab, exact rational volume conservation across 4,967 active leaves (`18,725,208` cells), and strict radial-edge monotonicity across all validated $(N_s, N_u)$ grids.
+   - Evaluates every leaf with outward-rounded pure-integer interval arithmetic, proving global coercivity ceiling $\max \mathcal{R}^\star_{\mathrm{upper}} \le 0.991997 < 1$ across the entire domain.
 
 ---
 
@@ -168,4 +169,4 @@ To obtain rigorous, fast-converging upper bounds on $\mathcal{R}^\star(\alpha, \
 | $N = 2$ Efimov $p=1$ threshold | $\alpha_{\mathrm{Efimov}} \approx 13.6069657$ | Numerical consistency check | `independent_check.py` |
 | Exact sharp $N$-uniform threshold $\alpha_c$ | Open in $(3.60, \alpha_{\mathrm{Efimov}}]$ | Open | PC-4071 |
 
-Because the Schur bound on $|K_{\mathrm{odd}}|$ discards phase cancellations inside $K_{\mathrm{odd}}$ and uses the global partition weight $\psi(k) = (W(k)H(k))^{-1/2}$, $\mathcal{R}^\star(\alpha)$ crosses $1$ well below $\alpha_{\mathrm{Efimov}}$. Pinpointing the sharp uniform-in-$N$ threshold $\alpha_c$ in $(3.60, 13.607)$ remains open.
+Because the Schur bound on $|K_{\mathrm{odd}}|$ discards phase cancellations inside $K_{\mathrm{odd}}$ and uses the global partition weight $\psi(k) = (W(k)H(k))^{-1/2}$, $\mathcal{R}^\star(\alpha)$ crosses $1$ well below $\alpha_{\mathrm{Efimov}}$; a large value of the absolute-kernel Schur bound above $\alpha = 4.86$ reflects only the looseness of this upper-bound sufficient condition and does not prove instability. Likewise, as noted by Castin (*Comptes Rendus Physique*, 2025, `doi:10.5802/crphys.244`, pp. 437–438), sufficient uniform-in-$N$ lower bounds ($m/M > 0.36$ in CMP 2017, improved here to $m/M \ge 5/18$) remain strictly weaker than critical few-body collapse thresholds (`(3+1)`/`(4+1)` transitions), and community review `#3325` along with follow-up `#3324` (`9/2`) further pushes sufficient bounds using this analytic reduction. Pinpointing the sharp uniform-in-$N$ threshold $\alpha_c$ above $18/5$ remains open.

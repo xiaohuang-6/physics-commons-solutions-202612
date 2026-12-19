@@ -232,6 +232,8 @@ R_MAX_0, R_MAX_1 = i_exp_iv(*R_MAX_EXP)
 
 
 def make_s_edges(Ns: int):
+    if not (isinstance(Ns, int) and not isinstance(Ns, bool) and Ns >= 8):
+        raise ValueError(f"Ns must be an int >= 8, got {Ns!r}")
     n1 = max(2, (15 * Ns) // 100)
     n3 = max(2, (15 * Ns) // 100)
     n2 = max(4, Ns - n1 - n3)
@@ -245,13 +247,20 @@ def make_s_edges(Ns: int):
     # [1.3, 2.8]
     for i in range(n3 + 1):
         mid.append(Fraction(13, 10) + Fraction(15, 10) * i / n3)
-    return S_LEFT[:-1] + mid + S_RIGHT[1:]
+    edges = S_LEFT[:-1] + mid + S_RIGHT[1:]
+    if len(edges) != Ns + 7 or any(edges[i] >= edges[i + 1] for i in range(len(edges) - 1)):
+        raise ValueError(f"Invalid radial grid edges for Ns={Ns}")
+    return edges
 
 
 _WORKER_GRIDS = {}
 
 
 def get_worker_grid(Ns: int, Nu: int):
+    if not (isinstance(Ns, int) and not isinstance(Ns, bool) and Ns >= 8):
+        raise ValueError(f"Ns must be an int >= 8, got {Ns!r}")
+    if not (isinstance(Nu, int) and not isinstance(Nu, bool) and Nu > 0):
+        raise ValueError(f"Nu must be an int > 0, got {Nu!r}")
     key = (Ns, Nu)
     if key in _WORKER_GRIDS:
         return _WORKER_GRIDS[key]
@@ -684,7 +693,7 @@ def fmt_int_dec(val_s: int, digits: int = 6) -> str:
 
 
 def run_adversarial_controls():
-    """Run >= 4 independent negative/mutation adversarial controls."""
+    """Run 5 independent negative/mutation adversarial controls."""
     print("\n--- Adversarial & Mutation Controls ---")
 
     # Control 1: Physical Efimov failure regime alpha = 15 > alpha_Efimov = 13.6069657 MUST be rejected!
@@ -693,11 +702,11 @@ def run_adversarial_controls():
         raise AssertionError(f"Control 1 FAILED: alpha=15 spuriously passed with {fmt_int_dec(v_fail)}")
     print(f"Control 1 PASS: alpha=15 (unstable Efimov regime) rejected (R*_upper = {fmt_int_dec(v_fail)} >= 1)")
 
-    # Control 2: Coarse grid mutation on peak box [7/2, 18/5] MUST fail R* < 1!
-    v_coarse = eval_leaf_std_int(["7/2", "18/5", "1/5", "1/4", "1/2", "3/4"], 4, 2)
+    # Control 2: Under-resolved valid 8x2 grid mutation on peak box [7/2, 18/5] MUST fail R* < 1!
+    v_coarse = eval_leaf_std_int(["7/2", "18/5", "1/5", "1/4", "1/2", "3/4"], 8, 2)
     if v_coarse < S:
-        raise AssertionError(f"Control 2 FAILED: 4x2 mutated grid spuriously passed with {fmt_int_dec(v_coarse)}")
-    print(f"Control 2 PASS: Under-resolved 4x2 leaf grid on [7/2, 18/5] rejected (R*_upper = {fmt_int_dec(v_coarse)} >= 1)")
+        raise AssertionError(f"Control 2 FAILED: 8x2 mutated grid spuriously passed with {fmt_int_dec(v_coarse)}")
+    print(f"Control 2 PASS: Under-resolved 8x2 leaf grid on [7/2, 18/5] rejected (R*_upper = {fmt_int_dec(v_coarse)} >= 1)")
 
     # Control 3: Incomplete / gapped dyadic tree mutation MUST be rejected!
     gapped_slab = {
@@ -710,9 +719,11 @@ def run_adversarial_controls():
     }
     try:
         check_slab_tiling("std", gapped_slab, Fraction(2))
+    except AssertionError as exc:
+        assert "Leaf box mismatch" in str(exc), f"Control 3 unexpected error: {exc}"
+        print(f"Control 3 PASS: Gapped dyadic tree slab [5/8 vs 3/4] rejected ({exc})")
+    else:
         raise AssertionError("Control 3 FAILED: gapped tree was accepted!")
-    except AssertionError:
-        print("Control 3 PASS: Gapped dyadic tree slab [5/8 vs 3/4] rejected by exact Rational volume/box audit")
 
     # Control 4: Insufficient physical q_top mutation MUST be rejected!
     bad_q_slab = {
@@ -721,9 +732,21 @@ def run_adversarial_controls():
     }
     try:
         check_slab_tiling("std", bad_q_slab, Fraction(2))
+    except AssertionError as exc:
+        assert "does not cover sqrt" in str(exc), f"Control 4 unexpected error: {exc}"
+        print(f"Control 4 PASS: Truncated q_top=1/2 rejected ({exc})")
+    else:
         raise AssertionError("Control 4 FAILED: bad q_top=1/2 < sqrt(18/41) was accepted!")
-    except AssertionError:
-        print("Control 4 PASS: Truncated q_top=1/2 (< sqrt(alpha/(1+2*alpha))) rejected on [7/2, 18/5]")
+
+    # Control 5: Invalid grid counts (Nu = -2, Ns = 4 < 8) MUST be rejected before grid construction!
+    for bad_ns, bad_nu, expect_sub in [(8, -2, "Nu must be an int > 0"), (4, 2, "Ns must be an int >= 8")]:
+        try:
+            eval_leaf_std_int(["7/2", "18/5", "1/5", "1/4", "1/2", "3/4"], bad_ns, bad_nu)
+        except ValueError as exc:
+            assert expect_sub in str(exc), f"Control 5 unexpected ValueError: {exc}"
+        else:
+            raise AssertionError(f"Control 5 FAILED: invalid grid ({bad_ns}, {bad_nu}) was accepted!")
+    print("Control 5 PASS: Invalid grid counts (Nu=-2, Ns=4 < 8) rejected cleanly via ValueError")
 
 
 def main():
@@ -732,25 +755,35 @@ def main():
     print(f"Scale: 2^{BITS} | I_PI in [{fmt_int_dec(I_PI[0], 12)}, {fmt_int_dec(I_PI[1], 12)}]")
 
     verify_exact_algebra()
-    print("Step 1 PASS: Exact Rational algebraic identities (H_theta, wt1, SOS, 1/r1 convex) verified.")
+    print("Step 1 PASS: Exact Rational algebraic identity spot-tests (H_theta, wt1, SOS, 1/r1 convex) verified.")
 
     cert_path = Path(__file__).resolve().parent / "submission" / "certificate.json"
     with cert_path.open("r", encoding="utf-8") as f:
         cert = json.load(f)
 
     alpha_cert = Fraction(cert["alpha_cert"])
+    if alpha_cert != Fraction(18, 5):
+        raise AssertionError(f"Expected alpha_cert == 18/5, got {alpha_cert}")
     tau_split = Fraction(cert["tau_split"])
     sigma_hi = Fraction(cert["sigma_hi"])
     if tau_split * sigma_hi != 1:
         raise AssertionError(f"std/inv domain mismatch: tau_split={tau_split}, sigma_hi={sigma_hi}")
 
     all_tasks = []
+    grid_counts = {}
     for mode, key, x_top in [("std", "std_slabs", tau_split), ("inv", "inv_slabs", sigma_hi)]:
         covered = []
         for slab in cert[key]:
             a_rng, leaves = check_slab_tiling(mode, slab, x_top)
             covered.append(a_rng)
             all_tasks.extend(leaves)
+            for _, _, ns, nu in leaves:
+                edges = make_s_edges(ns)
+                if not (isinstance(nu, int) and not isinstance(nu, bool) and nu > 0):
+                    raise AssertionError(f"Invalid Nu={nu!r} in leaf")
+                if len(edges) != ns + 7 or edges[0] != Fraction(-29, 5) or edges[-1] != Fraction(19, 5):
+                    raise AssertionError(f"Radial grid range/count mismatch for Ns={ns}")
+                grid_counts[(ns, nu)] = grid_counts.get((ns, nu), 0) + 1
         covered.sort()
         cur = Fraction(0)
         for al, ah in covered:
@@ -760,7 +793,14 @@ def main():
         if cur != alpha_cert:
             raise AssertionError(f"{mode} ends at {cur} != {alpha_cert}")
 
-    print(f"Step 2 PASS: Exhaustive dyadic tiling verified on [0, {alpha_cert}] x [0, sqrt(a/(1+2a))] x ([0, {tau_split}] U [{tau_split}, inf)).")
+    expected_grids = {(80, 40): 3288, (96, 48): 1458, (48, 24): 210, (24, 12): 11}
+    if len(all_tasks) != 4967 or grid_counts != expected_grids:
+        raise AssertionError(f"Unexpected leaf/grid counts: total={len(all_tasks)}, counts={grid_counts}")
+    expected_cells = sum((ns + 6) * nu * cnt for (ns, nu), cnt in grid_counts.items())
+    if expected_cells != 18725208:
+        raise AssertionError(f"Expected 18,725,208 total cells, got {expected_cells}")
+
+    print(f"Step 2 PASS: Exhaustive dyadic tiling verified on [0, {alpha_cert}] x [0, sqrt(a/(1+2a))] x ([0, {tau_split}] U [{tau_split}, inf)) (4,967 leaves, {expected_cells:,} cells).")
     print(f"Step 3 RUNNING: Verifying {len(all_tasks)} active leaves via pure-int 2^64 interval arithmetic on 4 workers...")
 
     # Interleave tasks across 4 workers for balanced load (heavy 96x48 tasks spread evenly)

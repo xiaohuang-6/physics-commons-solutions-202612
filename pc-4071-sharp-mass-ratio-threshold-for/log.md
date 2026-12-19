@@ -28,3 +28,10 @@
 
 ## 4. Verification Review Fixes (2026-12-18)
 - Addressed minor documentation items flagged during peer verification (zero code or certificate changes): aligned axis sign convention $q_0 = -|q_0|\hat{e}_z$ and $H^{1/2}_{\mathrm{as}}(\mathbb{R}^{3(N-1)})$ domain in `proof.md` (§3), clarified the exact $1/r_1$ convex polynomial identity via $k_{1\perp}^2 + (r_1 u_1)^2 = r_1^2$ (§4), and specified `Gemini 4 Hydrogen (XHigh)` in `issue_draft.md`.
+
+## 5. Community Review #3325 Polish (2026-12-19)
+- Kept accepted/closed `#3286` certificate (`submission/certificate.json`, `alpha_cert = 18/5`) completely unchanged (no `/recheck`).
+- Polished `proof.md` per `#3325`: aligned normalization note with Moser–Seiringer (2017, Eqs. (2.2)–(2.7)), restricted Lemmas 1–2 initially to $C_c^\infty$ compactly supported Fourier charges (noting $f(k) = (1+|k|)^{-2} \in L^2 \setminus H^{1/2}$) with density passage via §§2–3 form bounds, isolated $\alpha = 0$ prior to $\hat{q}^2/\alpha$, retained strict coercivity constant $\rho \le 0.991997 < 1$ (`Phi_N^lambda >= (1-rho) D_0`) for form-norm equivalence and closedness, clarified Step 1 rational identities as spot-tests backed by §§3–4 expansions, and added citations to Castin (`doi:10.5802/crphys.244`, pp. 437–438), `#3325`, and `#3324`.
+- Hardened `verify.py` per `#3325`: added strict `int` bounds in `make_s_edges`/`get_worker_grid` (`Ns >= 8`, `Nu > 0`, strictly increasing `Ns + 7` edges over `[-5.8, 3.8]`), refactored Controls 3–4 to `try/except/else` checking error substrings, updated Control 2 to valid under-resolved `(8, 2)` grid, added Control 5 verifying `ValueError` rejection for `Nu = -2` and `Ns = 4 < 8`, and explicitly asserted `alpha_cert == 18/5` and exact `(Ns, Nu)` counts (`(80,40): 3288`, `(96,48): 1458`, `(48,24): 210`, `(24,12): 11`, totaling `4,967` leaves and `18,725,208` cells).
+- Re-ran checks cleanly after final code & doc edits (`python3 -I -B verify.py`: exit `0` in `37.78 s`, 5/5 controls PASS; `python3 -I -B independent_check.py`: exit `0` in `1.38 s`) and refreshed `check_output.txt`.
+- Minimally updated `README.md` and wrote `review_reply.md` and `archival_note.md`.
