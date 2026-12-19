@@ -1,54 +1,75 @@
-=== verify.py ===
-[1/4] Verifying exact algebraic AD flagged decomposition, degradability, and p0 antidegradability...
+=== python3 -I -B verify.py ===
+[1/4] Verifying exact algebraic Smith-Smolin AD flagged decomposition, degradability, and p0 antidegradability...
   -> Exact Q(sqrt(2)) antidegradability at p0 and rational AD degrading identities verified.
 [2/4] Verifying 10 Y-parity Sym^n witnesses in zero-float interval arithmetic...
-  crossover_n3_p0.1095   | n= 3 | p=219/2000 | I_c/n in [+0.0037717580, +0.0037717580] > Q1=+0.003188 | UB=+0.175439
-  superadd_n3_p0.1100    | n= 3 | p=11/100   | I_c/n in [+0.0028428388, +0.0028428388] > Q1=+0.000168 | UB=+0.172916
-  ysy_n5_p0.1120         | n= 5 | p=14/125   | I_c/n in [+0.0006179699, +0.0006179699] > Q1=-0.011838 | UB=+0.162870
-  ysy_n7_p0.1130         | n= 7 | p=113/1000 | I_c/n in [+0.0002269912, +0.0002269912] > Q1=-0.017798 | UB=+0.157874
-  ysy_n11_p0.1140        | n=11 | p=57/500   | I_c/n in [+0.0001255081, +0.0001255081] > Q1=-0.023729 | UB=+0.152896
-  ysy_n15_p0.1150        | n=15 | p=23/200   | I_c/n in [+0.0001032960, +0.0001032960] > Q1=-0.029631 | UB=+0.147936
-  ysy_n19_p0.1160        | n=19 | p=29/250   | I_c/n in [+0.0000672990, +0.0000672990] > Q1=-0.035505 | UB=+0.142994
-  ysy_n25_p0.1170        | n=25 | p=117/1000 | I_c/n in [+0.0000631821, +0.0000631821] > Q1=-0.041351 | UB=+0.138068
-  ysy_n27_p0.1175        | n=27 | p=47/400   | I_c/n in [+0.0000397924, +0.0000397924] > Q1=-0.044263 | UB=+0.135612
-  ysy_n29_p0.1180        | n=29 | p=59/500   | I_c/n in [+0.0000197571, +0.0000197572] > Q1=-0.047168 | UB=+0.133161
-[3/4] Verifying exact zero-float upper bounds & bounds table monotonicity...
+  crossover_n3_p0.1095   | n= 3 | p=219/2000 | I_c/n in [+0.0037717580028, +0.0037717580029] > Q1<=+0.003189 | UB_SS in [+0.175439, +0.175440]
+  superadd_n3_p0.1100    | n= 3 | p=11/100   | I_c/n in [+0.0028428388096, +0.0028428388097] > Q1<=+0.000169 | UB_SS in [+0.172916, +0.172917]
+  ysy_n5_p0.1120         | n= 5 | p=14/125   | I_c/n in [+0.0006179699841, +0.0006179699842] > Q1<=-0.011838 | UB_SS in [+0.162870, +0.162871]
+  ysy_n7_p0.1130         | n= 7 | p=113/1000 | I_c/n in [+0.0002269912474, +0.0002269912475] > Q1<=-0.017798 | UB_SS in [+0.157874, +0.157875]
+  ysy_n11_p0.1140        | n=11 | p=57/500   | I_c/n in [+0.0001255081667, +0.0001255081668] > Q1<=-0.023729 | UB_SS in [+0.152896, +0.152897]
+  ysy_n15_p0.1150        | n=15 | p=23/200   | I_c/n in [+0.0001032960660, +0.0001032960661] > Q1<=-0.029631 | UB_SS in [+0.147936, +0.147937]
+  ysy_n19_p0.1160        | n=19 | p=29/250   | I_c/n in [+0.0000672990154, +0.0000672990155] > Q1<=-0.035505 | UB_SS in [+0.142994, +0.142995]
+  ysy_n25_p0.1170        | n=25 | p=117/1000 | I_c/n in [+0.0000631821436, +0.0000631821467] > Q1<=-0.041351 | UB_SS in [+0.138068, +0.138069]
+  ysy_n27_p0.1175        | n=27 | p=47/400   | I_c/n in [+0.0000397924760, +0.0000397924903] > Q1<=-0.044263 | UB_SS in [+0.135612, +0.135613]
+  ysy_n29_p0.1180        | n=29 | p=59/500   | I_c/n in [+0.0000197571658, +0.0000197572264] > Q1<=-0.047168 | UB_SS in [+0.133161, +0.133162]
+[3/4] Verifying zero-float Smith-Smolin, Q1, and Max-Rains bounds_table entries...
   -> All 16 table rows verified in zero-float interval arithmetic.
 [4/4] Running adversarial negative controls (>= 4 mutation tests)...
   Control 1 (p = 3/20 > p0 rejected): PASS
   Control 2 (product/unentangled state rejected): PASS
-[1/4] Verifying exact algebraic AD flagged decomposition, degradability, and p0 antidegradability...
+[1/4] Verifying exact algebraic Smith-Smolin AD flagged decomposition, degradability, and p0 antidegradability...
   Control 3 (out-of-range channel noise p=1/2 rejected): PASS
-[3/4] Verifying exact zero-float upper bounds & bounds table monotonicity...
+[3/4] Verifying zero-float Smith-Smolin, Q1, and Max-Rains bounds_table entries...
   Control 4 (inflated lower bound > UB rejected): PASS
   Control 5 (tampered reported coherent information rejected): PASS
-ALL ZERO-FLOAT VERIFICATION CHECKS AND 5 ADVERSARIAL CONTROLS PASSED.
+[3/4] Verifying zero-float Smith-Smolin, Q1, and Max-Rains bounds_table entries...
+  Control 6 (tampered Smith-Smolin bounds_table entry rejected): PASS
+ALL ZERO-FLOAT VERIFICATION CHECKS AND 6 ADVERSARIAL CONTROLS PASSED.
 VERIFY_EXIT=0
 
-=== independent_check.py ===
-=== 1. Direct Choi & Kraus check for Flagged AD Extension & p0 Antidegradability ===
+=== python3 -I -B independent_check.py ===
+=== 1. Direct Choi & Kraus check for Smith-Smolin (arXiv:0712.2471 Sec. IV.B) Flagged AD Extension & p0 Antidegradability ===
   p=0.0500000: decomp_err=6.66e-16, degrad_err=1.67e-16
   p=0.1000000: decomp_err=7.77e-16, degrad_err=2.22e-16
   p=0.1180000: decomp_err=4.44e-16, degrad_err=1.11e-16
   p=0.1464466: decomp_err=4.44e-16, degrad_err=2.22e-16
   Antidegradability Phi o C_p0^c == C_p0 max diff = 4.44e-16
 
-=== 2. Cross-check Y-parity Sym^n witnesses (complex Fourier Schur-Weyl + 2^{n+1} DM for n<=7) ===
-  crossover_n3_p0.1095  : Schur=+0.003771758003 (diff vs exact JSON=1.48e-16) | Full 2^4 DM=+0.003771758003 (diff=0.00e+00)
-  superadd_n3_p0.1100   : Schur=+0.002842838810 (diff vs exact JSON=2.96e-16) | Full 2^4 DM=+0.002842838810 (diff=4.44e-16)
-  ysy_n5_p0.1120        : Schur=+0.000617969984 (diff vs exact JSON=1.78e-16) | Full 2^6 DM=+0.000617969984 (diff=5.33e-16)
-  ysy_n7_p0.1130        : Schur=+0.000226991247 (diff vs exact JSON=1.27e-16) | Full 2^8 DM=+0.000226991247 (diff=3.81e-16)
-  ysy_n11_p0.1140       : Schur=+0.000125508167 (diff vs exact JSON=1.61e-16)
-  ysy_n15_p0.1150       : Schur=+0.000103296066 (diff vs exact JSON=1.18e-16)
-  ysy_n19_p0.1160       : Schur=+0.000067299016 (diff vs exact JSON=2.18e-13)
-  ysy_n25_p0.1170       : Schur=+0.000063182174 (diff vs exact JSON=2.85e-11)
-  ysy_n27_p0.1175       : Schur=+0.000039792590 (diff vs exact JSON=1.07e-10)
-  ysy_n29_p0.1180       : Schur=+0.000019789444 (diff vs exact JSON=3.22e-08)
+=== 2. Cross-check Y-parity Sym^n witnesses (100-digit Krawtchouk-singlet + Fourier Schur-Weyl + 2^{n+1} DM for n<=9) ===
+  crossover_n3_p0.1095  : Kraw100=0.00377175800287508 (diff JSON=1.67e-16) | SchurF64 diff=1.48e-16 | Full 2^4 DM diff=1.91e-17
+  superadd_n3_p0.1100   : Kraw100=0.00284283880968729 (diff JSON=3.13e-16) | SchurF64 diff=2.96e-16 | Full 2^4 DM diff=4.61e-16
+  ysy_n5_p0.1120        : Kraw100=0.000617969984154561 (diff JSON=2.15e-16) | SchurF64 diff=1.78e-16 | Full 2^6 DM diff=1.40e-16
+  ysy_n7_p0.1130        : Kraw100=0.000226991247458374 (diff JSON=4.21e-16) | SchurF64 diff=1.27e-16 | Full 2^8 DM diff=1.67e-16
+  ysy_n11_p0.1140       : Kraw100=0.000125508166756076 (diff JSON=5.23e-15) | SchurF64 diff=1.61e-16
+  ysy_n15_p0.1150       : Kraw100=0.000103296066044415 (diff JSON=7.25e-14) | SchurF64 diff=1.18e-16
+  ysy_n19_p0.1160       : Kraw100=6.72990154215805e-5 (diff JSON=4.43e-14) | SchurF64 diff=9.35e-17
+  ysy_n25_p0.1170       : Kraw100=6.31821451786958e-5 (diff JSON=0.00e+00) | SchurF64 diff=2.50e-11
+  ysy_n27_p0.1175       : Kraw100=3.97924831527639e-5 (diff JSON=1.53e-13) | SchurF64 diff=8.70e-11
+  ysy_n29_p0.1180       : Kraw100=1.9757196103688e-5 (diff JSON=3.39e-21) | SchurF64 diff=3.24e-08
 
-=== 2b. Summary on float64 conditioning at n=25..29 ===
-  ysy_n29_p0.1180 exact JSON = +0.000019757196 (> 0; float64 Fourier offset < 4e-8).
+=== 2b. Explicit n=9 (2^10 = 1024-dim) full Kraus DM vs Krawtchouk vs Schur cross-check ===
+  n=9 benchmark (p=57/500): DM=-0.000240042908, Kraw100=-0.000240042908002788, diff=6.07e-16
 
-=== 3. 100-digit mpmath check of bounds_table ===
+=== 2c. Summary on float64 conditioning at n=25..29 ===
+  ysy_n29_p0.1180 exact JSON = +0.000019757196; 100-digit Krawtchouk-singlet matches all JSON summaries to <= 1.6e-13 (zero Vandermonde drift; float64 Fourier offset < 4e-8).
+
+=== 3. 100-digit mpmath check of Smith-Smolin / Q1 / Max-Rains bounds_table ===
   -> All 16 bounds_table rows verified to < 1e-13 against 100-digit mpmath.
+
+=== 4. Mixed-input Q^(1) optimality & quantitative literature UB comparison (p in [0.005, 0.14]) ===
+  -> Global single-qubit mixed-input Q^(1)(C_p) = max{0, 1 - 2 H2(p)} verified numerically (diff < 1e-9).
+  p=0.005 | Q1=0.909171 | LLS=0.915843 | Wang=0.910637 | KFG=0.910007 | SS=0.919253 | Rains=0.985537
+  p=0.010 | Q1=0.838414 | LLS=0.862048 | Wang=0.843462 | KFG=0.841360 | SS=0.858552 | Rains=0.971001
+  p=0.020 | Q1=0.717119 | LLS=0.799788 | Wang=0.734013 | KFG=0.727307 | SS=0.756950 | Rains=0.941707
+  p=0.040 | Q1=0.515416 | LLS=0.798640 | Wang=0.569689 | KFG=0.549797 | SS=0.592112 | Rains=0.882213
+  p=0.060 | Q1=0.345110 | LLS=0.915205 | Wang=0.449770 | KFG=0.414139 | SS=0.454665 | Rains=0.821465
+  p=0.080 | Q1=0.195642 | LLS=1.113841 | Wang=0.359935 | KFG=0.307935 | SS=0.333755 | Rains=0.759412
+  p=0.090 | Q1=0.127060 | LLS=1.234965 | Wang=0.323846 | KFG=0.263817 | SS=0.277813 | Rains=0.727877
+  p=0.100 | Q1=0.062009 | LLS=1.366558 | Wang=0.292750 | KFG=0.224947 | SS=0.224304 | Rains=0.695994
+  p=0.110 | Q1=0.000168 | LLS=1.506026 | Wang=0.266131 | KFG=0.190899 | SS=0.172916 | Rains=0.663754
+  p=0.118 | Q1=0.000000 | LLS=1.668931 | Wang=0.247766 | KFG=0.166893 | SS=0.133161 | Rains=0.637701
+  p=0.120 | Q1=0.000000 | LLS=1.709865 | Wang=0.243556 | KFG=0.161319 | SS=0.123396 | Rains=0.631151
+  p=0.130 | Q1=0.000000 | LLS=1.914907 | Wang=0.224661 | KFG=0.135907 | SS=0.075537 | Rains=0.598175
+  p=0.140 | Q1=0.000000 | LLS=2.119607 | Wang=0.209132 | KFG=0.114404 | SS=0.029169 | Rains=0.564817
 INDEPENDENT CHECK PASSED.
 INDEP_EXIT=0

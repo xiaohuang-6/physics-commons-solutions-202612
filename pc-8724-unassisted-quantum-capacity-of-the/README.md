@@ -1,50 +1,52 @@
 # PC-8724: Unassisted Quantum Capacity Bounds for the Equal-Rate XZ Pauli (BB84) Channel
 
-Rigorous finite-blocklength constructive lower bounds, exact closed-form flagged-extension upper bounds, and an explicit algebraic antidegradability proof at $p_0 = (2-\sqrt{2})/4$ for the equal-rate independent $XZ$ channel $\mathcal{C}_p(\rho) = (1-p)^2 \rho + p(1-p)(X\rho X + Z\rho Z) + p^2 Y\rho Y$.
+Rigorous finite-blocklength constructive lower bounds via $Y$-parity permutation-invariant codes in $\mathrm{Sym}^n(\mathbb{C}^2)$ ($p \le 0.1180$), exact $\mathbb{Q}(\sqrt{2})$ antidegradability at $p_0 = (2-\sqrt{2})/4$, and a quantitative upper-bound comparison situating the Smith–Smolin flagged-AD bound (`arXiv:0712.2471`) against LLS (`arXiv:1705.04335`), Wang (`[Wan21]`), KFG $Q_{f\min}$ (`arXiv:2008.02461`), and Bell-diagonal max-Rains across the equal-rate XZ channel $\mathcal{C}_p(\rho) = (1-p)^2\rho + p(1-p)(X\rho X + Z\rho Z) + p^2 Y\rho Y$.
 
 ## Summary of Main Results
 
-1. **Exact Flagged Rotated Amplitude-Damping Upper Bound ($0 \le p \le p_0$)**:
-   $$\mathcal{C}_p = \frac{1}{2} V \mathcal{A}_\gamma V^\dagger + \frac{1}{2} (XV) \mathcal{A}_\gamma (XV)^\dagger, \qquad \gamma = 4p(1-p), \quad V = \frac{I + iX}{\sqrt{2}}.$$
-   Since $\mathcal{A}_\gamma$ is degradable for $\gamma < 1/2$ ($p < p_0$) and Pauli-covariant on the classical flag, data processing and concavity give:
-   $$Q(\mathcal{C}_p) \le H_2\!\left(\frac{(1-2p)^2}{2}\right) - H_2\big(2p(1-p)\big) \qquad \forall p \in [0, p_0],$$
-   strictly tightening the Bell-diagonal max-Rains bound $1 + 2\log_2(1-p)$ across $(0, p_0]$ and matching $Q(0)=1$, the $-2p\log_2(1/p)$ low-noise asymptotics, and exact vanishing at $p_0 = (2-\sqrt{2})/4$.
-2. **Exact $\mathbb{Q}(\sqrt{2})$ Antidegradability Certificate at $p_0 = (2-\sqrt{2})/4$**:
-   At $p_0$, $\gamma(p_0) = 1/2$ and $\mathcal{A}_{1/2}^c = \mathcal{A}_{1/2}$, yielding an explicit CPTP map $\Phi \circ \mathcal{C}_{p_0}^c = \mathcal{C}_{p_0}$ proving $Q(\mathcal{C}_p) = 0$ for all $p \in [p_0, 1/2]$.
+1. **Exact $\mathbb{Q}(\sqrt{2})$ Antidegradability Certificate at $p_0 = (2-\sqrt{2})/4$**:
+   Using the rotated amplitude-damping identity $\mathcal{C}_p = \frac{1}{2} V \mathcal{A}_\gamma V^\dagger + \frac{1}{2} (XV) \mathcal{A}_\gamma (XV)^\dagger$ ($\gamma = 4p(1-p)$, $V = (I + iX)/\sqrt{2}$), at $p_0 = (2-\sqrt{2})/4$ we have $\gamma(p_0) = 1/2$ and $\mathcal{A}_{1/2}^c = \mathcal{A}_{1/2}$, giving an explicit CPTP antidegrading map $\Phi \circ \mathcal{C}_{p_0}^c = \mathcal{C}_{p_0}$ proving $Q(\mathcal{C}_p) = 0$ for all $p \in [p_0, 1/2]$.
+2. **Smith–Smolin (`arXiv:0712.2471` §IV.B) Flagged-AD Upper Bound & Literature Comparison ($0 < p \le p_0$)**:
+   Evaluating the degradable flagged extension $\hat{\mathcal{C}}_p(\rho) = \frac{1}{2}\mathcal{D}_+(\rho)\otimes|0\rangle\langle 0| + \frac{1}{2}\mathcal{D}_-(\rho)\otimes|1\rangle\langle 1|$ recovers the **Smith–Smolin** bound (`arXiv:0712.2471`, Eqs. (42)–(45)):
+   $$Q(\mathcal{C}_p) \le P(\mathcal{C}_p) \le H_2\!\left(\frac{(1-2p)^2}{2}\right) - H_2\big(2p(1-p)\big) \qquad \forall p \in [0, p_0].$$
+   - Strictly tightens Bell-diagonal max-Rains $1 + 2\log_2(1-p)$ across $(0, 1-1/\sqrt{2})$ (proved analytically).
+   - At small $p$, it exceeds $Q^{(1)}(\mathcal{C}_p) = 1 - 2H_2(p)$ by $+2p + O(p^2\log(1/p))$ (`+0.020139` at $p=0.01$, `+0.039831` at $p=0.02$): LLS (`arXiv:1705.04335`) is tighter for $p < 0.008234$, Wang (`[Wan21]`, KFG $a=b=1, c=0$) for $p < 0.063763$, and **KFG $Q_{f\min}$** (`arXiv:2008.02461` Eq. (54)) is tightest on **$p \in (0, 0.099592)$**.
+   - On **$p \in [0.0996, p_0 \approx 0.14645]$** — the entire superadditivity regime — **Smith–Smolin is strictly the sharpest** among all five bounds and closes cleanly to $0$ at $p_0$.
 3. **Certified Permutation-Invariant $Y$-Parity Dicke Lower Bounds ($p \le 0.1180$)**:
-   Rational encodings in $\mathbb{C}^2 \otimes \mathrm{Sym}^n(\mathbb{C}^2)$ pairing even/odd $Y$-basis Dicke sectors outperform single-letter hashing $Q^{(1)} = 1 - 2H_2(p)$ already at $p = 0.1095$ (`+0.0037717580` vs `+0.00318807`), surpass Steane $[[7,1,3]]$, $[[5,1,3]]$, single repetition, and concatenated Shor $[[5\times 39, 1]]$ codes, and achieve certified strictly positive rates up to $p = 59/500 = 0.1180$ at blocklength $n = 29$ (`+0.0000197571`).
+   Generalizing Bhalerao–Leditzky (`arXiv:2508.09978`, Sec. 5.1.2 & Sec. 6.2.1, convex i.i.d. mixtures $\frac{1}{2}(\psi_1^{\otimes n} + \psi_2^{\otimes n})$ peaking around $n=18$) to arbitrary entangled $Y$-parity $\mathrm{Sym}^n(\mathbb{C}^2)$ purifications beats exact $Q^{(1)}(\mathcal{C}_p) = \max\{0, 1-2H_2(p)\}$ at $p = 0.1095$ ($n=3$: $[+0.0037717580028, +0.0037717580029] > +0.003189$) and reaches certified positive capacity up to $p = 59/500 = 0.1180$ ($n=29$: $[+0.0000197571658, +0.0000197572264]$).
 
 ## Results Table
 
-| $p$ | $Q^{(1)}$ Hashing | Shor $[[5\times 39, 1]]$ | Best $Y$-Sym$^n$ ($n$) | Best Provable LB | Flagged-AD UB | Max-Rains $\Upsilon$ UB |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 0.0200 | +0.71711891 | +0.00501963 | — | +0.71711891 | 0.75694952 | 0.94170731 |
-| 0.0500 | +0.42720609 | +0.00399402 | — | +0.42720609 | 0.52085782 | 0.85199884 |
-| 0.0800 | +0.19564162 | +0.00217005 | — | +0.19564162 | 0.33375515 | 0.75941153 |
-| 0.1000 | +0.06200881 | +0.00084661 | — | +0.06200881 | 0.22430441 | 0.69599381 |
-| 0.1095 | +0.00318807 | +0.00021062 | +0.0037717580 ($n=3$) | +0.0037717580 | 0.17543953 | 0.66537503 |
-| 0.1100 | +0.00016808 | +0.00017711 | +0.0028428388 ($n=3$) | +0.0028428388 | 0.17291637 | 0.66375448 |
-| 0.1120 | -0.01183849 | +0.00004312 | +0.0006179699 ($n=5$) | +0.0006179699 | 0.16287005 | 0.65726316 |
-| 0.1130 | -0.01779814 | -0.00002383 | +0.0002269912 ($n=7$) | +0.0002269912 | 0.15787429 | 0.65401202 |
-| 0.1140 | -0.02372901 | -0.00009075 | +0.0001255081 ($n=11$) | +0.0001255081 | 0.15289651 | 0.65075721 |
-| 0.1150 | -0.02963131 | -0.00015761 | +0.0001032960 ($n=15$) | +0.0001032960 | 0.14793649 | 0.64749872 |
-| 0.1160 | -0.03550525 | -0.00022441 | +0.0000672990 ($n=19$) | +0.0000672990 | 0.14299404 | 0.64423655 |
-| 0.1170 | -0.04135106 | -0.00029113 | +0.0000631821 ($n=25$) | +0.0000631821 | 0.13806894 | 0.64097069 |
-| 0.1175 | -0.04426348 | -0.00032446 | +0.0000397924 ($n=27$) | +0.0000397924 | 0.13561284 | 0.63933637 |
-| 0.1180 | -0.04716894 | -0.00035777 | +0.0000197571 ($n=29$) | +0.0000197571 | 0.13316101 | 0.63770112 |
-| 0.1300 | -0.11487637 | -0.00114562 | — | 0.00000000 | 0.07553670 | 0.59817461 |
-| 0.1400 | -0.16847762 | -0.00177272 | — | 0.00000000 | 0.02916864 | 0.56481713 |
+All certified $Y$-$\mathrm{Sym}^n$ bounds below are strict 65-digit outward-rounded brackets (`verify.py`) confirmed by 100-digit elementary $Y$-basis Krawtchouk–singlet reduction (`independent_check.py`):
+
+| $p$ | $Q^{(1)}$ | Shor $[[5\times 39,1]]$ | Certified $Y$-$\mathrm{Sym}^n$ Outward Interval ($n$) | LLS (`opt_s`) | KFG $Q_{f\min}$ | Smith–Smolin | Max-Rains $\Upsilon$ |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 0.0100 | +0.838414 | — | — | 0.862048 | **0.841360** | 0.858552 | 0.971001 |
+| 0.0200 | +0.717119 | +0.005020 | — | 0.799788 | **0.727307** | 0.756950 | 0.941707 |
+| 0.0600 | +0.345110 | — | — | 0.915205 | **0.414139** | 0.454665 | 0.821465 |
+| 0.0900 | +0.127060 | — | — | 1.234965 | **0.263817** | 0.277813 | 0.727877 |
+| 0.1000 | +0.062009 | +0.000847 | — | 1.366558 | 0.224947 | **0.224304** | 0.695994 |
+| 0.1095 | +0.003188 | +0.000211 | `[+0.0037717580028, +0.0037717580029]` ($n=3$) | — | — | **0.175440** | 0.665375 |
+| 0.1100 | +0.000168 | +0.000177 | `[+0.0028428388096, +0.0028428388097]` ($n=3$) | 1.506026 | 0.190899 | **0.172916** | 0.663754 |
+| 0.1120 | 0.000000 | +0.000043 | `[+0.0006179699841, +0.0006179699842]` ($n=5$) | — | — | **0.162870** | 0.657263 |
+| 0.1130 | 0.000000 | -0.000024 | `[+0.0002269912474, +0.0002269912475]` ($n=7$) | — | — | **0.157874** | 0.654012 |
+| 0.1140 | 0.000000 | -0.000091 | `[+0.0001255081667, +0.0001255081668]` ($n=11$) | — | — | **0.152897** | 0.650757 |
+| 0.1150 | 0.000000 | -0.000158 | `[+0.0001032960660, +0.0001032960661]` ($n=15$) | — | — | **0.147936** | 0.647499 |
+| 0.1160 | 0.000000 | -0.000224 | `[+0.0000672990154, +0.0000672990155]` ($n=19$) | — | — | **0.142994** | 0.644237 |
+| 0.1170 | 0.000000 | -0.000291 | `[+0.0000631821436, +0.0000631821467]` ($n=25$) | — | — | **0.138069** | 0.640971 |
+| 0.1175 | 0.000000 | -0.000324 | `[+0.0000397924760, +0.0000397924903]` ($n=27$) | — | — | **0.135613** | 0.639336 |
+| 0.1180 | 0.000000 | -0.000358 | `[+0.0000197571658, +0.0000197572264]` ($n=29$) | 1.668931 | 0.166893 | **0.133161** | 0.637701 |
+| 0.1300 | 0.000000 | -0.001146 | — | 1.914907 | 0.135907 | **0.075537** | 0.598175 |
+| 0.1400 | 0.000000 | -0.001773 | — | 2.119607 | 0.114404 | **0.029169** | 0.564817 |
 
 ## Method & Repository Contents
 
-- `submission/certificates.json`: Exact rational witnesses (`Y`-basis Dicke coefficients), comparison baselines, and exact algebraic/closed-form bound specifications.
-- `verify.py`: Stdlib-only zero-float exact verifier using 65-digit fixed-point integer intervals (`fractions.Fraction` + `math.isqrt`), $\mathbb{Q}(\sqrt{2})$ exact algebra, rational Vandermonde Schur–Weyl block reduction, exact Pythagorean Givens Jacobi rotations ($c^2 + s^2 \equiv 1$), Gershgorin eigenvalue intervals, and 5 adversarial negative controls.
-- `independent_check.py`: Independent NumPy / `mpmath` (100-digit) verifier checking direct Choi/Kraus operator identities ($< 10^{-15}$), full $2^{n+1}$-dimensional density-matrix simulations ($n \le 7$), and complex roots-of-unity Fourier Schur–Weyl diagonalization ($n \le 29$).
+- `submission/certificates.json`: Exact rational witnesses (`Y`-basis Dicke coefficients), comparison baselines, and bound specifications.
+- `verify.py`: Stdlib-only zero-float verifier using 65-digit fixed-point integer intervals, $\mathbb{Q}(\sqrt{2})$ exact algebra, Vandermonde Schur–Weyl block reduction, checkerboard parity splitting, exact Pythagorean Givens Jacobi rotations, Weyl-Loewner sorted Gershgorin eigenvalue intervals, outward rounding (`iv_format_bound`), `bounds_table` checks (Smith–Smolin, $Q^{(1)}$, Max-Rains), and 6 adversarial negative controls.
+- `independent_check.py`: Independent verifier checking (1) Smith–Smolin Choi/Kraus identities ($< 10^{-15}$), (2) direct $2^{n+1}$-dimensional full Kraus density-matrix simulations for $n \in \{3, 5, 7, 9\}$ ($< 7\times 10^{-16}$), (3) **elementary 100-digit `mpmath` $Y$-basis Krawtchouk–singlet Gram reduction** (zero Schur–Weyl/Vandermonde code) covering all 10 certified witnesses ($n=3..29$) plus float64 Fourier Schur–Weyl checks, (4) `bounds_table` 100-digit checks, and (5) global mixed-input $Q^{(1)}$ optimality + 5-way literature UB comparison (`LLS`, `Wang`, `KFG Q_fmin`, `Smith–Smolin`, `Max-Rains`).
 - `check_output.txt`: Verbatim stdout of running both checks (`VERIFY_EXIT=0`, `INDEP_EXIT=0`).
-- `proof.md`: Complete rigorous proofs and explicit open-part boundaries.
-- `log.md`: Chronological derivation and verification log.
-- `issue_draft.md`: Physics Commons solution issue draft.
-- `LICENSE`: Dual Apache-2.0 / CC BY 4.0 license.
+- `proof.md`: Complete rigorous proofs, prior-literature attribution/comparisons, and open-part boundaries.
+- `log.md`, `issue_draft.md`, `recheck_comment.md`, `review_reply.md`, `LICENSE`.
 
 ## Reproduction
 
@@ -55,7 +57,8 @@ OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 python3 -I -B indepen
 
 ## Sources
 
-- F. Leditzky, D. Leung, and G. Smith, *Quantum and private capacities of low-noise channels*, Phys. Rev. Lett. (arXiv:1705.04335).
+- G. Smith and J. A. Smolin, *Additive extensions of a quantum channel*, IEEE ITW (2008) (arXiv:0712.2471).
+- F. Leditzky, D. Leung, and G. Smith, *Quantum and private capacities of low-noise channels*, Phys. Rev. Lett. 120, 160503 (2018) (arXiv:1705.04335).
 - F. Kianvash, M. Fanizza, and V. Giovannetti, *Bounding the quantum capacity with flagged extensions*, Quantum 6, 647 (2022) (arXiv:2008.02461).
 - S. Bhalerao and F. Leditzky, *Improving quantum communication rates with permutation-invariant codes*, IEEE Trans. Inf. Theory (2026) (arXiv:2508.09978).
 - J. Fern and K. B. Whaley, *New lower bounds on the non-zero capacity of Pauli channels*, Phys. Rev. A (2008) (arXiv:0708.1597).

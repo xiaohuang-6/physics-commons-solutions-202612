@@ -114,9 +114,9 @@ def _ln_simple_frac(r: Fraction):
         denom = 2 * j + 1
         acc = iv_add(acc, iv_div(term_iv, iv_const(denom)))
         term_iv = iv_mul(term_iv, t2_iv)
-    # 2 * acc plus exact remainder bound: |t|^101 * 2 / (101*(1 - 1/25)) < 10^{-68} -> +1 ulp safe
+    # 2 * acc plus exact remainder bound: |t|^101 * 2 / (101*(1 - 1/25)) < 10^{-68} -> signed outward +-2 ulps
     res = iv_mul_int(acc, 2)
-    return (res[0], res[1] + 2)
+    return (res[0] - 2, res[1] + 2)
 
 
 LN2_IV = iv_add(_ln_simple_frac(Fraction(4, 3)), _ln_simple_frac(Fraction(3, 2)))
@@ -192,13 +192,19 @@ def iv_neg_xlog2x(a, psd_tol_exp=18):
     return (g_min, g_max)
 
 
-def iv_format(a, digits=10):
-    mid = (a[0] + a[1]) // 2
-    sign = "-" if mid < 0 else "+"
-    val = abs(mid)
-    int_part = val // SCALE
-    frac_part = ((val % SCALE) * (10**digits)) // SCALE
+def iv_format_bound(val_int: int, round_up: bool, digits: int = 13) -> str:
+    """Strictly outward-rounded decimal formatting (floor when round_up=False, ceil when True)."""
+    step = SCALE // (10**digits)
+    assert SCALE % (10**digits) == 0
+    scaled = -((-val_int) // step) if round_up else (val_int // step)
+    sign = "-" if scaled < 0 else "+"
+    aval = abs(scaled)
+    int_part, frac_part = divmod(aval, 10**digits)
     return f"{sign}{int_part}.{frac_part:0{digits}d}"
+
+
+def iv_format(a, digits=10):
+    return f"[{iv_format_bound(a[0], False, digits)}, {iv_format_bound(a[1], True, digits)}]"
 
 
 # ---------- Exact Q(sqrt(2)) algebraic check for C_{p0} antidegradability ----------
@@ -220,7 +226,7 @@ def q2_conj_i(M, sign_i=+1):
 
 
 def verify_exact_algebraic_mechanisms(cert):
-    print("[1/4] Verifying exact algebraic AD flagged decomposition, degradability, and p0 antidegradability...")
+    print("[1/4] Verifying exact algebraic Smith-Smolin AD flagged decomposition, degradability, and p0 antidegradability...")
     # 1. Exact Q(sqrt(2)) verification of p0 = (2 - sqrt(2))/4 = 1/2 - (1/4) sqrt(2)
     p0 = (Fraction(1, 2), Fraction(-1, 4))
     one_m_p0 = q2_sub((Fraction(1), Fraction(0)), p0)
@@ -357,7 +363,8 @@ def pythagorean_jacobi_gershgorin(H_iv, sweeps=14):
         M[q][q] = nqq
         M[p][q] = M[q][p] = npq
 
-    # Read exact Gershgorin disks!
+    # Sort lower and upper diagonal-sandwich bounds independently (Loewner sandwich + Weyl min-max theorem)
+    # so [lo_k, hi_k] strictly brackets the k-th sorted eigenvalue even when Gershgorin disks overlap.
     eigs = []
     for i in range(d):
         rad = 0
@@ -365,7 +372,7 @@ def pythagorean_jacobi_gershgorin(H_iv, sweeps=14):
             if i != j:
                 rad += max(abs(M[i][j][0]), abs(M[i][j][1]))
         eigs.append((M[i][i][0] - rad, M[i][i][1] + rad))
-    return eigs
+    return list(zip(sorted(lo for lo, _ in eigs), sorted(hi for _, hi in eigs)))
 
 
 def rational_vandermonde_inv(pts):
@@ -610,15 +617,15 @@ def verify_y_parity_witness(w_dict):
     diff_json = iv_sub(ic_iv, ic_json)
     tol_json = 10 ** (65 - 10)
     assert abs(diff_json[0]) <= tol_json and abs(diff_json[1]) <= tol_json, (
-        f"JSON ic mismatch on {w_dict['label']}: iv=[{iv_format((ic_iv[0],ic_iv[0]),12)}, "
-        f"{iv_format((ic_iv[1],ic_iv[1]),12)}], json={w_dict['ic_per_qubit_float']}"
+        f"JSON ic mismatch on {w_dict['label']}: iv={iv_format(ic_iv, 13)}, "
+        f"json={w_dict['ic_per_qubit_float']}"
     )
 
     return ic_iv, q1_iv, ub_iv
 
 
 def verify_bounds_table(cert):
-    print("[3/4] Verifying exact zero-float upper bounds & bounds table monotonicity...")
+    print("[3/4] Verifying zero-float Smith-Smolin, Q1, and Max-Rains bounds_table entries...")
     p0_iv = iv_div(iv_sub(iv_const(2), iv_sqrt_int(2)), iv_const(4))
     p0_json = iv_from_frac(cert["zero_capacity_threshold_decimal"])
     assert abs(p0_iv[0] - p0_json[0]) < 10 ** (65 - 12)
@@ -694,6 +701,15 @@ def run_adversarial_negative_controls(cert):
     except AssertionError:
         print("  Control 5 (tampered reported coherent information rejected): PASS")
 
+    # Control 6: Tamper with bounds_table Smith-Smolin upper bound -> must FAIL bounds check!
+    c6 = copy.deepcopy(cert)
+    c6["bounds_table"][5]["ub_ad_flagged"] = Fraction("0.01")
+    try:
+        verify_bounds_table(c6)
+        raise RuntimeError("Control 6 unexpectedly passed!")
+    except AssertionError:
+        print("  Control 6 (tampered Smith-Smolin bounds_table entry rejected): PASS")
+
 
 def main():
     cert_path = Path(__file__).resolve().parent / "submission" / "certificates.json"
@@ -708,13 +724,13 @@ def main():
         ic_iv, q1_iv, ub_iv = verify_y_parity_witness(w)
         print(
             f"  {w['label']:22s} | n={w['n']:2d} | p={w['p_rational']:8s} | "
-            f"I_c/n in [{iv_format((ic_iv[0], ic_iv[0]), 10)}, {iv_format((ic_iv[1], ic_iv[1]), 10)}] > "
-            f"Q1={iv_format(q1_iv, 6)} | UB={iv_format(ub_iv, 6)}"
+            f"I_c/n in [{iv_format_bound(ic_iv[0], False, 13)}, {iv_format_bound(ic_iv[1], True, 13)}] > "
+            f"Q1<={iv_format_bound(q1_iv[1], True, 6)} | UB_SS in [{iv_format_bound(ub_iv[0], False, 6)}, {iv_format_bound(ub_iv[1], True, 6)}]"
         )
 
     verify_bounds_table(cert)
     run_adversarial_negative_controls(cert)
-    print("ALL ZERO-FLOAT VERIFICATION CHECKS AND 5 ADVERSARIAL CONTROLS PASSED.")
+    print("ALL ZERO-FLOAT VERIFICATION CHECKS AND 6 ADVERSARIAL CONTROLS PASSED.")
 
 
 if __name__ == "__main__":
