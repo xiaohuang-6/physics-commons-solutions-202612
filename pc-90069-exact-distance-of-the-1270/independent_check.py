@@ -3,7 +3,8 @@
 Independent NumPy and SymPy cross-check for PC-90069
 ("Exact distance of the [[1270,260]] Kasai pair-partition extension (P = 127)").
 Independently verifies:
-  1. Direct NumPy matrix construction, commutativity, and spectral/Tanner overlap invariants (0 4-cycles).
+  1. Direct NumPy matrix construction, entrywise comparison against public code7.json,
+     commutativity, and spectral/Tanner overlap invariants (0 4-cycles).
   2. Symbolic SymPy factorization of x^127 - 1 over F_2 into (x-1) times 18 irreducible degree-7 polynomials,
      plus exact polynomial-ring Gaussian elimination over F_2 and F_{2^7} proving rank = 1 + 18*4*7 = 505, k = 260.
   3. Independent NumPy verification of the X/Z involution permutation and weight-50 / weight-52 logicals.
@@ -12,6 +13,8 @@ Independently verifies:
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import math
 import sys
@@ -24,6 +27,7 @@ import sympy as sp
 
 BASE_DIR = Path(__file__).resolve().parent
 CERT_PATH = BASE_DIR / "submission" / "certificate.json"
+DEFAULT_CODE7_PATH = BASE_DIR / "submission" / "code7.json"
 
 
 def poly_mod_mul(a: int, b: int, mod_poly: int, deg: int) -> int:
@@ -118,13 +122,25 @@ def check_sympy_galois_decomposition(cert: dict) -> list[int]:
     return degs
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Independent NumPy/SymPy cross-check for PC-90069.")
+    parser.add_argument(
+        "--code7-json",
+        type=Path,
+        default=DEFAULT_CODE7_PATH,
+        help="Path to frozen public code7.json (defaults to vendored submission/code7.json).",
+    )
+    args = parser.parse_args(argv)
+
     t0 = time.time()
-    cert = json.loads(CERT_PATH.read_text())
+    cert = json.loads(CERT_PATH.read_text(encoding="utf-8"))
     n, m, P = cert["n"], cert["m_checks"], cert["circulant_size_P"]
     EX, EZ = cert["exponents_X"], cert["exponents_Z"]
 
-    print("[1/4] Checking NumPy H_X, H_Z matrices, commutativity, and spectral/overlap invariants...")
+    print("[1/5] Cross-checking public code7.json entrywise and SHA-256 against NumPy construction...")
+    c7_bytes = args.code7_json.read_bytes()
+    assert hashlib.sha256(c7_bytes).hexdigest() == cert["raw_code7_json_sha256"]
+    c7 = json.loads(c7_bytes.decode("utf-8"))
     HX = np.zeros((m, n), dtype=np.uint8)
     HZ = np.zeros((m, n), dtype=np.uint8)
     for rb in range(4):
@@ -132,8 +148,18 @@ def main() -> int:
             for cb in range(10):
                 HX[rb * P + i, cb * P + ((i + EX[rb][cb]) % P)] = 1
                 HZ[rb * P + i, cb * P + ((i + EZ[rb][cb]) % P)] = 1
-    assert np.max((HX.astype(int) @ HZ.astype(int).T) % 2) == 0
+    HX_pub = np.zeros((m, n), dtype=np.uint8)
+    HZ_pub = np.zeros((m, n), dtype=np.uint8)
+    for r, row in enumerate(c7["hx"]):
+        HX_pub[r, row] = 1
+    for r, row in enumerate(c7["hz"]):
+        HZ_pub[r, row] = 1
+    assert np.array_equal(HX, HX_pub) and np.array_equal(HZ, HZ_pub)
+    assert (BASE_DIR / "src" / "bnb_lower.cpp").exists(), "Missing src/bnb_lower.cpp"
+    print("  OK: NumPy HX, HZ match public code7.json entrywise and raw SHA-256; src/bnb_lower.cpp present.")
 
+    print("[2/5] Checking commutativity and spectral/overlap invariants...")
+    assert np.max((HX.astype(int) @ HZ.astype(int).T) % 2) == 0
     for H in (HX, HZ):
         H_int = H.astype(int)
         gram_r = H_int @ H_int.T
@@ -146,11 +172,11 @@ def main() -> int:
     assert abs(sx[0] - math.sqrt(40)) < 1e-11
     print(f"  OK: HX and HZ spectra match identically (sigma_1={sx[0]:.6f}, sigma_2={sx[1]:.6f}, 0 4-cycles).")
 
-    print("[2/4] Checking SymPy factorization x^127-1 over F_2 and Galois F_{2^7} block ranks...")
+    print("[3/5] Checking SymPy factorization x^127-1 over F_2 and Galois F_{2^7} block ranks...")
     degs = check_sympy_galois_decomposition(cert)
     print(f"  OK: x^127-1 -> {len(degs)} factors (1 + 18*7), rank(HX)=rank(HZ)=505, k=8+18*14=260.")
 
-    print("[3/4] Checking NumPy X/Z involution & algebraic independence of weight-50 / weight-52 logicals...")
+    print("[4/5] Checking NumPy X/Z involution & algebraic independence of weight-50 / weight-52 logicals...")
     iso = cert["x_z_isomorphism"]
     q_perm = np.zeros(n, dtype=int)
     for c in range(10):
@@ -195,7 +221,7 @@ def main() -> int:
         assert np_gf2_rank(np.vstack((H_stb, v[None, :])).astype(np.uint8)) == rk_s + 1, f"{label} in stabilizer space"
     print("  OK: weight-50 X-logical, weight-50 Z-logical, and weight-52 X-logical verified via NumPy GF(2) rank.")
 
-    print("[4/4] Checking pair-partition property across all 16 row-block intersections...")
+    print("[5/5] Checking pair-partition property across all 16 row-block intersections...")
     for i in range(4):
         for j in range(4):
             diffs = [(EX[i][c] - EZ[j][c]) % P for c in range(10)]

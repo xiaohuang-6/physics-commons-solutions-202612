@@ -3,19 +3,29 @@
 Deterministic, zero-float exact verifier for PC-90069
 ("Exact distance of the [[1270,260]] Kasai pair-partition extension (P = 127)").
 Uses ONLY Python standard library exact integer and bitmask F_2 arithmetic.
+Verifies rebuilt H_X, H_Z directly against public code7.json (raw SHA-256, canonical
+(hx, hz) SHA-256, and exact entrywise matrix equality), plus CSS structure, ranks,
+X/Z involution, logical witnesses, pure-Python BnB exclusion (d >= 10), and 7 controls.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 
 BASE_DIR = Path(__file__).resolve().parent
 CERT_PATH = BASE_DIR / "submission" / "certificate.json"
+DEFAULT_CODE7_PATH = BASE_DIR / "submission" / "code7.json"
+
+
+def canonical_hx_hz_sha256(hx: list[list[int]], hz: list[list[int]]) -> str:
+    return hashlib.sha256(json.dumps({"hx": hx, "hz": hz}, separators=(",", ":")).encode()).hexdigest()
 
 
 def rebuild_matrices(cert: dict) -> tuple[list[list[int]], list[list[int]]]:
@@ -26,10 +36,49 @@ def rebuild_matrices(cert: dict) -> tuple[list[list[int]], list[list[int]]]:
         raise ValueError("Invalid code dimensions in certificate")
     hx = [[cb * P + ((i + EX[rb][cb]) % P) for cb in range(10)] for rb in range(4) for i in range(P)]
     hz = [[cb * P + ((i + EZ[rb][cb]) % P) for cb in range(10)] for rb in range(4) for i in range(P)]
-    sha = hashlib.sha256(json.dumps({"hx": hx, "hz": hz}, separators=(",", ":")).encode()).hexdigest()
+    sha = canonical_hx_hz_sha256(hx, hz)
     if sha != cert["canonical_hx_hz_sha256"]:
         raise ValueError("Canonical (hx, hz) SHA-256 mismatch")
     return hx, hz
+
+
+def verify_against_code7(
+    hx_rebuilt: list[list[int]],
+    hz_rebuilt: list[list[int]],
+    cert: dict,
+    code7_path: Path,
+) -> None:
+    if not code7_path.exists():
+        raise FileNotFoundError(f"Public code7.json not found: {code7_path}")
+    raw_bytes = code7_path.read_bytes()
+    raw_sha = hashlib.sha256(raw_bytes).hexdigest()
+    if raw_sha != cert["raw_code7_json_sha256"]:
+        raise ValueError(
+            f"Raw code7.json SHA-256 mismatch: got {raw_sha}, expected {cert['raw_code7_json_sha256']}"
+        )
+    c7 = json.loads(raw_bytes.decode("utf-8"))
+    verify_code7_payload(hx_rebuilt, hz_rebuilt, cert, c7)
+
+
+def verify_code7_payload(
+    hx_rebuilt: list[list[int]],
+    hz_rebuilt: list[list[int]],
+    cert: dict,
+    c7: dict,
+) -> None:
+    if c7.get("n") != cert["n"]:
+        raise ValueError(f"code7.json dimension mismatch: n={c7.get('n')}")
+    hx_pub = c7.get("hx")
+    hz_pub = c7.get("hz")
+    if not isinstance(hx_pub, list) or not isinstance(hz_pub, list):
+        raise ValueError("code7.json missing hx/hz lists")
+    if hx_rebuilt != hx_pub:
+        raise ValueError("Rebuilt H_X does not match code7.json hx entrywise")
+    if hz_rebuilt != hz_pub:
+        raise ValueError("Rebuilt H_Z does not match code7.json hz entrywise")
+    pub_sha = canonical_hx_hz_sha256(hx_pub, hz_pub)
+    if pub_sha != cert["canonical_hx_hz_sha256"]:
+        raise ValueError("code7.json canonical (hx, hz) SHA-256 mismatch")
 
 
 def rows_to_bitmasks(rows: list[list[int]]) -> list[int]:
@@ -152,7 +201,7 @@ def verify_xz_isomorphism(hx_masks: list[int], hz_masks: list[int], iso: dict, n
 def verify_bnb_exclude_weight8(rows_Z: list[list[int]], n: int, P: int) -> int:
     """
     Exact Z_127-reduced branch-and-bound proving NO nonzero vector of weight <= 8
-    exists in ker(H_Z). Together with 2 | d and X/Z isomorphism, proves d >= 10!
+    exists in ker(H_Z). Together with 2 | d and X/Z isomorphism, proves d >= 10.
     """
     m_rows = len(rows_Z)
     chk_Z = [[0] * 4 for _ in range(n)]
@@ -244,12 +293,15 @@ def mask_to_cols(mask: int) -> list[int]:
 
 def run_negative_controls(
     cert: dict,
+    hx_rows: list[list[int]],
+    hz_rows: list[list[int]],
     hx_masks: list[int],
     hz_masks: list[int],
     pivX: list[int],
     rrefX: list[int],
     pivZ: list[int],
     rrefZ: list[int],
+    code7_path: Path,
 ) -> list[str]:
     msgs = []
 
@@ -299,18 +351,50 @@ def run_negative_controls(
         lambda: verify_logical_witness([0, 1], 1270, hx_masks, pivZ, rrefZ, "wt2"),
     )
 
+    # Control 6: Mutate one matrix entry in public code7.json payload -> canonical SHA-256 / entrywise check rejects
+    bad_c7 = json.loads(code7_path.read_text(encoding="utf-8"))
+    bad_c7["hx"][0][0] = (bad_c7["hx"][0][0] + 1) % 127
+    expect_reject(
+        "Control 6 (mutate 1 entry in code7.json hx)",
+        lambda: verify_code7_payload(hx_rows, hz_rows, cert, bad_c7),
+    )
+
+    # Control 7: Mutate raw bytes in a temporary code7.json file -> file SHA-256 check rejects
+    with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=True) as tf:
+        tf.write(code7_path.read_bytes() + b"\n")
+        tf.flush()
+        tf_path = Path(tf.name)
+        expect_reject(
+            "Control 7 (mutate raw code7.json bytes)",
+            lambda: verify_against_code7(hx_rows, hz_rows, cert, tf_path),
+        )
+
     return msgs
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Exact zero-float verifier for PC-90069 (code7).")
+    parser.add_argument(
+        "--code7-json",
+        type=Path,
+        default=DEFAULT_CODE7_PATH,
+        help="Path to frozen public code7.json (defaults to vendored submission/code7.json).",
+    )
+    args = parser.parse_args(argv)
+
     t0 = time.time()
-    print(f"Loading certificate: {CERT_PATH.name}")
-    cert = json.loads(CERT_PATH.read_text())
+    code7_label = "submission/code7.json" if args.code7_json.resolve() == DEFAULT_CODE7_PATH.resolve() else args.code7_json.name
+    print(f"Loading certificate: {CERT_PATH.name}; public code7 reference: {code7_label}")
+    cert = json.loads(CERT_PATH.read_text(encoding="utf-8"))
     n = cert["n"]
     P = cert["circulant_size_P"]
 
-    print("[1/6] Rebuilding canonical H_X, H_Z from exponents and verifying SHA-256, commutativity, girth >= 6, and 2 | d...")
+    print("[1/7] Rebuilding H_X, H_Z from exponents and matching public code7.json (SHA-256 + exact entrywise)...")
     hx_rows, hz_rows = rebuild_matrices(cert)
+    verify_against_code7(hx_rows, hz_rows, cert, args.code7_json)
+    print(f"  OK: raw & canonical SHA-256 + all 508x10 entries of H_X, H_Z match {code7_label} identically.")
+
+    print("[2/7] Checking CSS commutativity, girth >= 6, and all-ones parity vector (2 | d)...")
     hx_masks = rows_to_bitmasks(hx_rows)
     hz_masks = rows_to_bitmasks(hz_rows)
     for rx in hx_masks:
@@ -318,14 +402,13 @@ def main() -> int:
             if (rx & rz).bit_count() & 1:
                 raise ValueError("Non-commuting H_X and H_Z rows")
     all_ones = (1 << n) - 1
-    if (eval_xor := 0) or True:
-        xor_b0_x = 0
-        xor_b0_z = 0
-        for i in range(P):
-            xor_b0_x ^= hx_masks[i]
-            xor_b0_z ^= hz_masks[i]
-        if xor_b0_x != all_ones or xor_b0_z != all_ones:
-            raise ValueError("All-ones vector not in block-0 span")
+    xor_b0_x = 0
+    xor_b0_z = 0
+    for i in range(P):
+        xor_b0_x ^= hx_masks[i]
+        xor_b0_z ^= hz_masks[i]
+    if xor_b0_x != all_ones or xor_b0_z != all_ones:
+        raise ValueError("All-ones vector not in block-0 span")
     for H_m, lbl in [(hx_masks, "HX"), (hz_masks, "HZ")]:
         for i in range(len(H_m)):
             for j in range(i + 1, len(H_m)):
@@ -333,18 +416,18 @@ def main() -> int:
                     raise ValueError(f"4-cycle found in {lbl} at ({i}, {j})")
     print("  OK: H_X H_Z^T = 0, girth >= 6 (0 4-cycles in HX, HZ), 111...1 in row(HX) cap row(HZ) => 2 | d.")
 
-    print("[2/6] Verifying exact GF(2) ranks and code dimension k = 260...")
+    print("[3/7] Verifying exact GF(2) ranks and code dimension k = 260...")
     pivX, rrefX = gf2_rref(hx_masks, n)
     pivZ, rrefZ = gf2_rref(hz_masks, n)
     if len(pivX) != 505 or len(pivZ) != 505 or (n - len(pivX) - len(pivZ)) != 260:
         raise ValueError(f"Unexpected ranks: rankX={len(pivX)}, rankZ={len(pivZ)}")
     print("  OK: rank(H_X) = rank(H_Z) = 505, k = 1270 - 505 - 505 = 260.")
 
-    print("[3/6] Verifying explicit involution X/Z matrix isomorphism H_X[r_perm, q_perm] == H_Z...")
+    print("[4/7] Verifying explicit involution X/Z matrix isomorphism H_X[r_perm, q_perm] == H_Z...")
     q_perm = verify_xz_isomorphism(hx_masks, hz_masks, cert["x_z_isomorphism"], n, P)
     print("  OK: exact 508x1270 X/Z involution verified (proves d_X = d_Z = d rigorously).")
 
-    print("[4/6] Verifying weight-50 X-logical and Z-logical witnesses (plus weight-52 X-logical)...")
+    print("[5/7] Verifying independent weight-50 X/Z logicals and weight-52 X-logical (note: prior record is d <= 48)...")
     w50x = verify_logical_witness(cert["x_logical_witness_50"], n, hz_masks, pivX, rrefX, "w50_X")
     w50z = verify_logical_witness(cert["z_logical_witness_50"], n, hx_masks, pivZ, rrefZ, "w50_Z")
     w52x = verify_logical_witness(cert["x_logical_witness_52_alt"], n, hz_masks, pivX, rrefX, "w52_X")
@@ -352,14 +435,16 @@ def main() -> int:
         raise ValueError("z_logical_witness_50 is not q_perm(x_logical_witness_50)")
     if w50x != 50 or w50z != 50 or w52x != 52:
         raise ValueError("Unexpected witness weights")
-    print("  OK: weight-50 X-logical, weight-50 Z-logical, and weight-52 X-logical verified valid (d <= 50).")
+    print("  OK: independent witnesses verified valid at weights 50 (X, Z) and 52 (X); confirms d <= 50 (prior record d <= 48).")
 
-    print("[5/6] Verifying self-contained pure-Python exact branch-and-bound exclusion W <= 8 (d >= 10)...")
+    print("[6/7] Verifying self-contained pure-Python exact branch-and-bound exclusion W <= 8 (d >= 10)...")
     nodes = verify_bnb_exclude_weight8(hz_rows, n, P)
-    print(f"  OK: 0 codewords of weight <= 8 in ker(H_Z) ({nodes} BnB nodes); with 2|d and d_X=d_Z => d >= 10.")
+    print(f"  OK: 0 codewords of weight <= 8 in ker(H_Z) ({nodes} BnB nodes); with 2|d and d_X=d_Z => d >= 10 (src/bnb_lower.cpp extends to d >= 14).")
 
-    print("[6/6] Running 5 adversarial negative controls...")
-    for msg in run_negative_controls(cert, hx_masks, hz_masks, pivX, rrefX, pivZ, rrefZ):
+    print("[7/7] Running 7 adversarial negative controls...")
+    for msg in run_negative_controls(
+        cert, hx_rows, hz_rows, hx_masks, hz_masks, pivX, rrefX, pivZ, rrefZ, args.code7_json
+    ):
         print(f"  {msg}")
 
     print(f"ALL CHECKS PASSED in {time.time() - t0:.2f}s (zero floats used).")

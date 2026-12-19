@@ -6,6 +6,7 @@
   "m_checks": 508,
   "circulant_size_P": 127,
   "canonical_hx_hz_sha256": "704e0604304a228f094e4881c16c3303ffa275f77415e6c0a5045543457b3bc5",
+  "raw_code7_json_sha256": "4b2165611b7dbd049880c12cfea8dc6622e4179a0fedd2d9f777569ab8b3a4a2",
   "exponents_X": [
     [
       0,
@@ -145,12 +146,13 @@
       78
     ]
   },
-  "d_upper_certified": 50,
+  "d_upper_independent_witness": 50,
   "d_lower_pure_python_verified": 10,
   "d_lower_cpp_verified": 14,
-  "d_lower_published_reference": 32,
-  "d_lower_paper_reference": 34,
-  "d_upper_published_reference": 70,
+  "d_lower_published_agentqed_reference": 32,
+  "d_lower_published_kasai_reference": 34,
+  "d_upper_published_record_reference": 48,
+  "d_upper_stale_open_code7_json_reference": 70,
   "x_logical_witness_50": [
     17,
     42,
