@@ -471,6 +471,185 @@ def verify_asymptotic_and_finite(asym: dict, a_override: Fraction | None = None)
     return ratio_rat / (1 << n_m), k_gv, k_ub
 
 
+def _rat_sqrt_bracket(x: Fraction, prec_exp: int = 24) -> tuple[Fraction, Fraction]:
+    """Exact zero-float rational enclosure [lo, hi] for sqrt(x) via integer isqrt."""
+    if x <= 0:
+        raise ValueError(f"Expected positive rational for sqrt, got {x}")
+    scale = 10 ** prec_exp
+    scaled = (x.numerator * (scale * scale)) // x.denominator
+    s = math.isqrt(scaled)
+    lo = Fraction(s, scale)
+    hi = Fraction(s + 1, scale)
+    if not (lo * lo <= x < hi * hi):
+        raise AssertionError("Exact integer sqrt bracket check failed")
+    return lo, hi
+
+
+def _rat_ln_bracket(x: Fraction, terms: int = 22) -> tuple[Fraction, Fraction]:
+    """
+    Exact zero-float rational enclosure [lo, hi] for ln(x), x > 0.
+    Scales x into [1, 2] by an exact power of 2 and bounds ln(m) = 2 * sum u^(2j+1)/(2j+1)
+    with rigorous alternating/geometric tail bound 2*u^(2N+1) / ((2N+1)*(1 - u^2)).
+    """
+    if x <= 0:
+        raise ValueError(f"ln domain error for x={x}")
+
+    def _ln_1_to_2(m: Fraction) -> tuple[Fraction, Fraction]:
+        if m == 1:
+            return Fraction(0), Fraction(0)
+        u = (m - 1) / (m + 1)
+        u2 = u * u
+        pow_u = u
+        s = Fraction(0)
+        for j in range(terms):
+            s += pow_u / (2 * j + 1)
+            pow_u *= u2
+        # Remaining tail = sum_{j>=terms} 2 * u^(2j+1)/(2j+1) in [0, 2*pow_u / ((2*terms+1)*(1-u2))]
+        lo = 2 * s
+        rem = (2 * pow_u) / ((2 * terms + 1) * (1 - u2))
+        return lo, lo + rem
+
+    ln2_lo, ln2_hi = _ln_1_to_2(Fraction(2))
+    k = 0
+    m = x
+    while m >= 2:
+        m /= 2
+        k += 1
+    while m < 1:
+        m *= 2
+        k -= 1
+    lm_lo, lm_hi = _ln_1_to_2(m)
+    if k >= 0:
+        return lm_lo + k * ln2_lo, lm_hi + k * ln2_hi
+    return lm_lo + k * ln2_hi, lm_hi + k * ln2_lo
+
+
+def _interval_mul_const(c: Fraction, iv: tuple[Fraction, Fraction]) -> tuple[Fraction, Fraction]:
+    lo, hi = iv
+    return (c * lo, c * hi) if c >= 0 else (c * hi, c * lo)
+
+
+def _gamma_times_ln2_bracket(t: Fraction) -> tuple[Fraction, Fraction, Fraction]:
+    """
+    Exact rational enclosure (lo, hi, a(t)) for ln(2) * Gamma(a(t), x_c(t))
+    using Eq. (23) and p. 13 of Zhang & Chen (arXiv:2611.35732) for Q=4, A=3.
+    """
+    denom_yz = t * t + 6 * t + 3
+    P = Fraction(2) / denom_yz
+    S = (t * t - 2 * t - 3) / denom_yz
+    a = 3 * (t * t + 1) / (t ** 3 + 9 * t * t + 3 * t + 3)
+    disc = S * S - 4 * P
+    if disc <= 0 or not (0 < a < Fraction(3, 4)):
+        raise ValueError(f"Invalid Eq. (23) stationary parameters at t={t}")
+    sq_lo, sq_hi = _rat_sqrt_bracket(disc)
+    y_lo = (S - sq_hi) / 2
+    y_hi = (S - sq_lo) / 2
+    z_lo = (S + sq_lo) / 2
+    z_hi = (S + sq_hi) / 2
+    if not (0 < y_lo < y_hi < z_lo < z_hi < 1):
+        raise ValueError(f"Eq. (23) ordering y < z violated at t={t}")
+
+    # Monotone bounds for each ln argument (since ln increases):
+    l_1p3z = (_rat_ln_bracket(1 + 3 * z_lo)[0], _rat_ln_bracket(1 + 3 * z_hi)[1])
+    l_1p3y2 = (_rat_ln_bracket(1 + 3 * y_lo * y_lo)[0], _rat_ln_bracket(1 + 3 * y_hi * y_hi)[1])
+    l_y = (_rat_ln_bracket(y_lo)[0], _rat_ln_bracket(y_hi)[1])
+    l_z = (_rat_ln_bracket(z_lo)[0], _rat_ln_bracket(z_hi)[1])
+    l_a_over_3 = _rat_ln_bracket(a / 3)
+    l_1ma = _rat_ln_bracket(1 - a)
+    # ln(2)*Gamma = 2*ln(1+3z) - ln(1+3y^2) + 2a*ln(y) - 2a*ln(z) + a*ln(a/3) + (1-a)*ln(1-a)
+    # Note: p. 13 has Gamma = 2*log2(1+3z) - log2(1+3y^2) + 2a*log2(y/z) - H(a),
+    # and H(a) = -a*log2(a) - (1-a)*log2(1-a) + a*log2(3) = -[a*ln(a/3) + (1-a)*ln(1-a)]/ln(2).
+    terms = [
+        _interval_mul_const(Fraction(2), l_1p3z),
+        _interval_mul_const(Fraction(-1), l_1p3y2),
+        _interval_mul_const(2 * a, l_y),
+        _interval_mul_const(-2 * a, l_z),
+        _interval_mul_const(a, l_a_over_3),
+        _interval_mul_const(1 - a, l_1ma),
+    ]
+    g_lo = sum(iv[0] for iv in terms)
+    g_hi = sum(iv[1] for iv in terms)
+    return g_lo, g_hi, a
+
+
+def _fmt_signed_dec(q: Fraction, digits: int = 9) -> str:
+    sign = "-" if q < 0 else ""
+    aq = -q if q < 0 else q
+    scale = 10 ** digits
+    scaled = (aq.numerator * scale) // aq.denominator
+    whole, frac = divmod(scaled, scale)
+    return f"{sign}{whole}.{frac:0{digits}d}"
+
+
+def verify_zhang_chen_2611_35732(
+    asym: dict,
+    t1_override: Fraction | None = None,
+    t2_override: Fraction | None = None,
+    a_star_lo_override: Fraction | None = None,
+) -> tuple[Fraction, Fraction, Fraction, Fraction]:
+    """
+    Zero-float rational verification of the zero-rate (R=0) asymptotic endpoint separation
+    against Zhang & Chen (arXiv:2611.35732, v2, Q=4, A=3, B=2, gamma=1):
+      delta_c = g_4(a_c) < delta_MRRW1 = g_4(delta_GV) < (3 - sqrt(3))/4 < delta_* = D_sh(a_*).
+    """
+    lo_gv = parse_frac(asym["gv_delta_lower_rat"])
+    hi_gv = parse_frac(asym["gv_delta_upper_rat"])
+    m_hi = parse_frac(asym["mrrw1_delta_upper_rat"])
+
+    # Part A: Eq. (23) first-bound positive-weight contact t_c in (663084/10^5, 663085/10^5)
+    t1 = t1_override if t1_override is not None else Fraction(663084, 100000)
+    t2 = t2_override if t2_override is not None else Fraction(663085, 100000)
+    if not (Fraction(13, 2) < t1 < t2):
+        raise ValueError("Invalid t1, t2 ordering for Eq. (23)")
+    g1_lo, g1_hi, a1 = _gamma_times_ln2_bracket(t1)
+    g2_lo, g2_hi, a2 = _gamma_times_ln2_bracket(t2)
+    if not (g1_hi < 0):
+        raise ValueError(f"Expected Gamma(t1) < 0 at t1={t1}, got upper bound ~{_fmt_signed_dec(g1_hi)}")
+    if not (g2_lo > 0):
+        raise ValueError(f"Expected Gamma(t2) > 0 at t2={t2}, got lower bound ~{_fmt_signed_dec(g2_lo)}")
+    # Since da/dt = -3(t^4 + 6t^2 + 12t + 3)/(t^3 + 9t^2 + 3t + 3)^2 < 0 on t > 0, a(t) strictly decreases:
+    if not (a1 > a2 > hi_gv):
+        raise ValueError(f"Expected a_c > a(t2) > hi_gv, got a2~{_fmt_signed_dec(a2)}, hi_gv~{_fmt_signed_dec(hi_gv)}")
+    # Therefore delta_c = g_4(a_c) < g_4(a2) < g_4(hi_gv) < delta_MRRW1 and L_1(delta_c) = H(a_c) - 1 > 0.
+    # Bound delta_c < delta_c_hi = g_4(a2)_hi directly from (3/4 - a2/2 - d)^2 < 3/4*a2*(1-a2):
+    dc_sq_lo, _ = _rat_sqrt_bracket(Fraction(3, 4) * a2 * (1 - a2))
+    delta_c_hi = Fraction(3, 4) - a2 / 2 - dc_sq_lo
+    m_lo = parse_frac(asym["mrrw1_delta_lower_rat"])
+    if not (delta_c_hi < m_lo):
+        raise ValueError(f"Expected delta_c < m_lo < delta_MRRW1, got delta_c_hi~{_fmt_signed_dec(delta_c_hi)}")
+
+    # Part B: Eq. (7) & Eq. (62) second-bound zero-rate endpoint delta_* = D_sh(a_*) = g_4(a_*)
+    a_star_lo = a_star_lo_override if a_star_lo_override is not None else Fraction(183841, 1000000)
+    a_star_hi = Fraction(183842, 1000000)
+    if not (0 < a_star_lo < a_star_hi < lo_gv < Fraction(1, 2)):
+        raise ValueError("Invalid a_* bracket ordering")
+
+    def D_sh(a: Fraction) -> Fraction:
+        return 2 * a - Fraction(4, 3) * a * a
+
+    dsh_lo = D_sh(a_star_lo)
+    dsh_hi = D_sh(a_star_hi)
+    # At a_star_lo: D_sh(lo) < g_4(lo)  <=>  3/4 - lo/2 - D_sh(lo) > 0 and (3/4 - lo/2 - D_sh(lo))^2 > 3/4*lo*(1-lo)
+    lhs_lo = Fraction(3, 4) - a_star_lo / 2 - dsh_lo
+    if not (lhs_lo > 0 and lhs_lo * lhs_lo > Fraction(3, 4) * a_star_lo * (1 - a_star_lo)):
+        raise ValueError(f"Expected D_sh(a_star_lo) < g_4(a_star_lo) at {a_star_lo}")
+    # At a_star_hi: D_sh(hi) > g_4(hi)  <=>  3/4 - hi/2 - D_sh(hi) <= 0 or (3/4 - hi/2 - D_sh(hi))^2 < 3/4*hi*(1-hi)
+    lhs_hi = Fraction(3, 4) - a_star_hi / 2 - dsh_hi
+    if not (lhs_hi > 0 and lhs_hi * lhs_hi < Fraction(3, 4) * a_star_hi * (1 - a_star_hi)):
+        raise ValueError(f"Expected D_sh(a_star_hi) > g_4(a_star_hi) at {a_star_hi}")
+    # Check H(a_star_hi) < 1 (exact integer inequality) => H(a_*) < 1:
+    u_s, v_s = a_star_hi.numerator, a_star_hi.denominator
+    if not ((3 ** u_s) * (v_s ** v_s) < (u_s ** u_s) * ((v_s - u_s) ** (v_s - u_s)) * (2 ** v_s)):
+        raise ValueError("Expected H(a_*) < 1")
+    # Check delta_MRRW1 < m_hi < (3 - sqrt(3))/4 < dsh_lo < delta_*:
+    if not (3 - 4 * m_hi > 0 and (3 - 4 * m_hi) ** 2 > 3):
+        raise ValueError("Expected m_hi < (3 - sqrt(3))/4")
+    if not (3 - 4 * dsh_lo > 0 and (3 - 4 * dsh_lo) ** 2 < 3):
+        raise ValueError(f"Expected (3 - sqrt(3))/4 < D_sh(a_star_lo), got {dsh_lo}")
+
+    return delta_c_hi, a2, a_star_lo, dsh_lo
+
+
 # ---------------------------------------------------------------------------
 # 5. Consistency Across Exact Values and Tight Brackets
 # ---------------------------------------------------------------------------
@@ -553,7 +732,19 @@ def run_negative_controls(cert: dict, lp_seen: dict[tuple[int, int], list[Fracti
     # Control 6: Shift finite-n MRRW1 a_rat outside (x1(t+1), x1(t)) -> fails sign check
     expect_reject("Control 6 (MRRW1 parameter a > x1(t) at n=2000)", lambda: verify_asymptotic_and_finite(cert["asymptotic_bounds"], a_override=Fraction(652)))
 
+    # Control 7: Shift Zhang-Chen Eq. (23) t1 past contact t_c -> fails Gamma(t1) < 0 check
+    expect_reject("Control 7 (Zhang-Chen Eq. 23 t1=6.63086 > t_c)", lambda: verify_zhang_chen_2611_35732(cert["asymptotic_bounds"], t1_override=Fraction(663086, 100000), t2_override=Fraction(663087, 100000)))
+
+    # Control 8: Shift Zhang-Chen Eq. (7) a_* lower bound above true root -> fails D_sh < g_4 check
+    expect_reject("Control 8 (Zhang-Chen Eq. 7 a_*_lo=0.1838419 > a_*)", lambda: verify_zhang_chen_2611_35732(cert["asymptotic_bounds"], a_star_lo_override=Fraction(1838419, 10000000)))
+
     return results
+
+
+def _fmt_dec6(q: Fraction) -> str:
+    """Zero-float 6-decimal formatting of a non-negative Fraction in [0, 1)."""
+    scaled = (q.numerator * 1_000_000) // q.denominator
+    return f"0.{scaled:06d}"
 
 
 def main() -> int:
@@ -563,27 +754,31 @@ def main() -> int:
     if cert.get("problem") != "PC-12410":
         raise ValueError("Certificate problem ID mismatch")
 
-    print("[1/6] Verifying graph state witnesses (n=2..24)...")
+    print("[1/7] Verifying graph state witnesses (n=2..24)...")
     verify_graphs(cert["graph_state_witnesses"])
     print("  OK: all 23 graph states verified with exact subset distance + A_d count.")
 
-    print("[2/6] Verifying exact rational LP Farkas certificates (n=1..30 + n=101, 102)...")
+    print("[2/7] Verifying exact rational LP Farkas certificates (n=1..30 + n=101, 102)...")
     lp_seen = verify_lp_duals(cert["lp_duals_rational"])
     print(f"  OK: {len(lp_seen)} exact Fraction LP Farkas proofs verified (including 101->33, 102->34 beating Rains).")
 
-    print("[3/6] Verifying exact rational Terwilliger SDP certificate for (n=7, k=3)...")
+    print("[3/7] Verifying exact rational Terwilliger SDP certificate for (n=7, k=3)...")
     ip_g0, min_piv = verify_sdp_7_3(cert["sdp_7_3_certificate"])
     print(f"  OK: <Y, B_N> == 0 (14/14), <Y, B_g0> = {ip_g0} (< 0), all 20 blocks LDL^T PD (min pivot = {min_piv}).")
 
-    print("[4/6] Verifying exact zero-float asymptotic & finite-n GV/MRRW1 bounds...")
+    print("[4/7] Verifying exact zero-float asymptotic & finite-n GV/MRRW1 bounds...")
     mr_ratio, k_gv, k_mr = verify_asymptotic_and_finite(cert["asymptotic_bounds"])
     print(f"  OK: GV bracket + n=1000>={k_gv}; MRRW1 bracket + n=2000<={k_mr} (f(0)/f_0 / 2^2000 < 1).")
 
-    print("[5/6] Verifying 19 exact k_max(n) values and tight brackets...")
+    print("[5/7] Verifying exact zero-float Zhang-Chen (arXiv:2611.35732) R=0 endpoint bounds...")
+    dc_hi, ac_lo, a_star_lo, dsh_lo = verify_zhang_chen_2611_35732(cert["asymptotic_bounds"])
+    print(f"  OK: delta_c < {_fmt_dec6(dc_hi)} < delta_MRRW1 < (3-sqrt(3))/4 < {_fmt_dec6(dsh_lo)} < delta_*; H(a_*) < 1.")
+
+    print("[6/7] Verifying 19 exact k_max(n) values and tight brackets...")
     verify_table_claims(cert, lp_seen)
     print("  OK: all 19 exact values and 7 bracket claims fully consistent.")
 
-    print("[6/6] Running 6 adversarial negative controls...")
+    print("[7/7] Running 8 adversarial negative controls...")
     ctrl_msgs = run_negative_controls(cert, lp_seen)
     for m in ctrl_msgs:
         print(f"  {m}")
