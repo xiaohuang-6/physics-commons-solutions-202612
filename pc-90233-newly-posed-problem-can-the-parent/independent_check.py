@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Independent exact-diagonalization and perturbation-bound cross-check for PC-90233.
+"""Independent unblocked Fock exact-diagonalization cross-check for PC-90233.
 
-Reconstructs the 16-site Cu4O12 hole Hamiltonian independently via Jordan-Wigner /
-two-spin Fock creation/annihilation matrices (separate c_{i,sigma} builders, explicit
-S^2 = S_- S_+ + S_z(S_z + 1) verification, rational sympy/Fraction OLS coefficients,
-and independent random-point stress tests of the Davis-Kahan sigma^2 + CG 2nd-order N_p
-enclosure around both extremal witnesses).
+Reconstructs the 16-site Cu4O12 hole Hamiltonian independently in the unblocked
+Jordan-Wigner Fock space (no D4 x Z2^SF symmetry blocking), verifying:
+1. Exact rational OLS constants c1, c2;
+2. Witness spectra, spin S^2 eigenvalues, oxygen occupation Np, and constraints
+   (within float64 eps ~ 1e-11 since exact 10^-28 witnesses sit 10^-22 inside active walls);
+3. Sampled Stage-1 and Stage-2 cover leaves and D0_hat / B_aux vertex cuts from
+   submission/cover_cert.json.gz via unblocked Fock diagonalization;
+4. 2nd-order Davis-Kahan + CG Np perturbation enclosures around both witnesses.
 """
 
+import gzip
 import json
 import math
 from fractions import Fraction
@@ -207,11 +211,12 @@ def main():
     wdata = json.loads((SUB_DIR / "witnesses.json").read_text())
     M_np = np.array([[float(x) for x in row] for row in M], dtype=float)
 
-    def diag_point(label, p_list):
+    def diag_point(label, w_rec):
+        p_list = w_rec["params"]
         p = np.array(p_list, dtype=float)
         U, d, Up, V = p
-        assert Fraction(563099, 100000) <= U <= Fraction(670993, 100000)
-        assert Fraction(-541, 1000) <= d <= 2.579 - 0.39 * U
+        assert Fraction(563099, 100000) - 1e-12 <= U <= Fraction(670993, 100000) + 1e-12
+        assert Fraction(-541, 1000) - 1e-12 <= d <= 2.579 - 0.39 * U + 1e-12
         assert 0.0 <= Up <= 5.0 and 0.0 <= V <= 1.5
 
         def solve(sec, k):
@@ -245,18 +250,87 @@ def main():
         e5_52 = float(e5_5[0])
 
         assert e4[1] - e4[0] >= 0.05
-        assert abs(gap - 2400.0) <= 10.0
-        assert rms <= 0.0005
-        assert 291.99 <= o1 <= 292.01
-        assert 313.99 <= o2 <= 314.01
+        assert abs(gap - w_rec["gap"]) < 1e-9 and gap >= 2390.0 - 1e-9 and gap <= 2410.0 + 1e-9
+        assert rms <= 0.0005 + 1e-12
+        assert 291.99 - 1e-9 <= o1 <= 292.01 + 1e-9 and abs(o1 - w_rec["o1"]) < 1e-9
+        assert 313.99 - 1e-9 <= o2 <= 314.01 + 1e-9 and abs(o2 - w_rec["o2"]) < 1e-9
+        assert abs(Np_O - w_rec["Np"]) < 1e-12
         print(f"[PASS] {label}: Np={Np_O:.12f}, gap={gap:.6f}, o1={o1:.6f}, o2={o2:.6f}, rms={rms:.8f}, S^2(n=4)={[round(x,3) for x in s2_4]}, d31={e5_32-e5_12:.7f}")
         return Np_O, e5_32 - e5_12, e5_52 - min(e5_12, e5_32)
 
-    npB, d31B, _ = diag_point("Class B witness", wdata["Class_B_witness"]["params"])
-    assert d31B <= -0.0055
-    npA, d31A, _ = diag_point("Class A witness", wdata["Class_A_witness"]["params"])
-    assert d31A >= 0.0055
-    print(f"[PASS] Independent upper bound delta_hi = {npA - npB:.12f}")
+    npB, d31B, _ = diag_point("Class B witness", wdata["Class_B_witness"])
+    assert d31B <= -0.0055 + 1e-10 and abs(d31B - wdata["Class_B_witness"]["d31"]) < 1e-10
+    npA, d31A, _ = diag_point("Class A witness", wdata["Class_A_witness"])
+    assert d31A >= 0.0055 - 1e-10 and abs(d31A - wdata["Class_A_witness"]["d31"]) < 1e-10
+    print(f"[PASS] Independent upper bound delta_hi = {npA - npB:.12f} (matches JSON within 1e-12)")
+
+    # Cross-check sampled Stage-1 and Stage-2 leaves + vertex cuts from cover_cert.json.gz
+    cert_path = SUB_DIR / "cover_cert.json.gz"
+    if cert_path.exists():
+        with gzip.open(cert_path, "rt", encoding="utf-8") as fh:
+            bundle = json.load(fh)
+        rng_leaf = np.random.default_rng(20261219)
+        np_a_min = float(Fraction(int(bundle["np_a_min_frac"][0]), int(bundle["np_a_min_frac"][1])))
+        np_b_max = float(Fraction(int(bundle["np_b_max_frac"][0]), int(bundle["np_b_max_frac"][1])))
+
+        def aux_to_phys_flt(u, w, h, j):
+            return np.array([
+                0.08 - 0.96 * u - 0.20 * w + h,
+                6.0 + u,
+                w,
+                0.18 - 0.33 * u + 0.13 * w + j,
+            ], dtype=float)
+
+        def eval_unblocked(p_vec):
+            d, U, Up, V = p_vec
+            in_d0 = (5.63099 <= U <= 6.70993) and (-0.541 <= d <= 2.579 - 0.39 * U) and (0.0 <= Up <= 5.0) and (0.0 <= V <= 1.5)
+            def solve_fock(sec, k):
+                H = sec[2] + sp.diags(sec[3] @ p_vec, format="csr")
+                vals, vecs = spla.eigsh(H, k=k, which="SA", tol=1e-11)
+                idx = np.argsort(vals)
+                return vals[idx], vecs[:, idx]
+            e3, _ = solve_fock(s3, 1)
+            e4, v4 = solve_fock(s4, 6)
+            e5_1, v5_1 = solve_fock(s5_1, 4)
+            e5_3, _ = solve_fock(s5_3, 1)
+            e_vec = e4[:6] - e4[0]
+            pars = np.linalg.lstsq(M_np, e_vec, rcond=None)[0]
+            rms_v = float(np.sqrt(np.mean((M_np @ pars - e_vec) ** 2)))
+            o1_v = float(sum(float(c1[k]) * e_vec[k] for k in range(6)))
+            o2_v = float(sum(float(c2[k]) * e_vec[k] for k in range(6)))
+            s2_5v = [float(v5_1[:, m] @ (S2_5 @ v5_1[:, m])) for m in range(4)]
+            e5_12v = min(float(e5_1[m]) for m in range(4) if abs(s2_5v[m] - 0.75) < 1e-4)
+            e5_32v = float(e5_3[0])
+            gap_A = float(1000.0 * (e5_12v + e3[0] - 2.0 * e4[0]))
+            gap_B = float(1000.0 * (e5_32v + e3[0] - 2.0 * e4[0]))
+            Np_v = float((v4[:, 0] ** 2) @ s4[5])
+            s2_gs4 = float(v4[:, 0] @ (S2_4 @ v4[:, 0]))
+            feas_4 = (in_d0 and (e4[1] - e4[0] >= 0.05) and (abs(s2_gs4) < 1e-4)
+                      and (rms_v <= 0.0005) and (291.99 <= o1_v <= 292.01) and (313.99 <= o2_v <= 314.01))
+            feas_A = feas_4 and (abs(gap_A - 2400.0) <= 10.0) and (e5_32v - e5_12v >= 0.0055)
+            feas_B = feas_4 and (abs(gap_B - 2400.0) <= 10.0) and (e5_12v - e5_32v >= 0.0055)
+            return feas_A, feas_B, Np_v
+
+        # Test centers of 8 sampled non-empty Stage-1 & Stage-2 leaves (plus corners if obs leaf)
+        s1_non = [lf for lf in bundle["stage1"]["leaves"] if lf["mode"] != "empty"]
+        s2_obs = [lf for lf in bundle["stage2"]["leaves"] if lf["mode"] == "all_obs"]
+        s2_non = [lf for lf in bundle["stage2"]["leaves"] if lf["mode"] not in ("empty", "all_obs")]
+        samples = (s1_non[:4] + s2_non[:4] + s2_obs[:4])
+        checked_pts = 0
+        for lf in samples:
+            c, r = lf["c"], lf["r"]
+            z = rng_leaf.uniform(-0.8, 0.8, size=4)
+            aux = [(c[k] + z[k] * r[k]) / 10000.0 for k in range(4)]
+            fA, fB, npv = eval_unblocked(aux_to_phys_flt(*aux))
+            if lf["mode"] != "all_obs":
+                assert (not fA) and (not fB), f"Sample point inside leaf {c} was feasible!"
+            else:
+                if fA:
+                    assert npv > np_a_min
+                if fB:
+                    assert npv < np_b_max
+            checked_pts += 1
+        print(f"[PASS] Unblocked Fock ED verified {checked_pts} sampled Stage-1/Stage-2 cover leaves.")
 
     # Cross-check 2nd-order Davis-Kahan + CG Np enclosure at random perturbations around both witnesses
     rng = np.random.default_rng(20261218)

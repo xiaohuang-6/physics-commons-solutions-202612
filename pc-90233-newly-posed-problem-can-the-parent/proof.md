@@ -1,36 +1,51 @@
-# Rigorous Proof of Tightened Separation Bounds $0.004970 \le \delta \le 0.004995310640$ for PC-90233
+# Rigorous Proof of Certified Separation Bounds $0.004993000000 \le \delta \le 0.004994505239986041183408$ for PC-90233
 
-## 1. Problem Statement and Parameter Domain
+## 1. Problem Statement and Normalization
 
-Consider the 16-site $\mathrm{Cu}_4\mathrm{O}_{12}$ three-band Hubbard / Emery cluster with four Cu sites at $\{(0,0),(0,2),(2,0),(2,2)\}$ and twelve O sites at $\{(cx+\delta x, cy+\delta y)\}$ ($c \in \mathrm{Cu}$, $(\delta x,\delta y) \in \{(\pm 1,0),(0,\pm 1)\}$). With standard gauge convention $s(\delta x,\delta y) = -\delta x - \delta y \in \{\pm 1\}$:
-- Cu–O hopping: $t_{ci,oj} = 1.335\,s(\delta x,\delta y)\,\mathrm{eV}$,
-- $90^\circ$ O–O hopping around each Cu: $t_{oj,ok} = -0.680\,s_j s_k\,\mathrm{eV}$,
-- $180^\circ$ O–O hopping across Cu: $t_{oj,ok} = +0.126\,s_j s_k\,\mathrm{eV}$.
+Consider the 16-site $\mathrm{Cu}_4\mathrm{O}_{12}$ three-band Hubbard / Emery cluster with four Cu sites at $\{0,2\}^2$ and twelve distinct O sites at $\{(cx+\delta x, cy+\delta y)\}$ ($c \in \mathrm{Cu}$, $(\delta x,\delta y) \in \{(\pm 1,0),(0,\pm 1)\}$). Using the prescribed gauge sign $s(\delta x,\delta y) = -\delta x - \delta y \in \{\pm 1\}$ (`src/model.py`):
+- Cu–O hopping: $t_{ci,oj} = 1.335\,s(\delta x,\delta y)\,\mathrm{eV}$ (`1335` in $\mathrm{meV}$ integer units in $T_{\mathrm{op}}$),
+- $90^\circ$ O–O hopping around each Cu: $t_{oj,ok} = -0.680\,s_j s_k\,\mathrm{eV}$ (`-680`),
+- $180^\circ$ O–O hopping across Cu: $t_{oj,ok} = +0.126\,s_j s_k\,\mathrm{eV}$ (`+126`).
 
-For $p = (U, d, U_p, V) \in D_0$, where
+Over the 4D physical parameter trapezoid
 $$D_0 = \Big\{ (U, d, U_p, V) \in \mathbb{R}^4 : 5.63099 \le U \le 6.70993,\; -0.541 \le d \le 2.579 - 0.39\,U,\; 0 \le U_p \le 5,\; 0 \le V \le 1.5 \Big\},$$
-the Hamiltonian is affine in $p$:
-$$H(p) = T_{\mathrm{hop}} + U\,H_U + d\,H_d + U_p\,H_{U_p} + V\,H_V,$$
-with diagonal operators $H_U = -n_{\mathrm{Cu}} + \sum_{c\in\mathrm{Cu}} n_{c\uparrow}n_{c\downarrow}$, $H_d = -n_{\mathrm{Cu}} = n_{\mathrm{O}} - n$, $H_{U_p} = \sum_{o\in\mathrm{O}} n_{o\uparrow}n_{o\downarrow}$, and $H_V = \sum_{\langle c,o\rangle} n_c n_o$ (so in $n=4$, $N_p = 4 - \langle n_{\mathrm{Cu}}\rangle = 4 + \langle H_d\rangle$).
+the Hamiltonian is affine in $p = (d, U, U_p, V)$:
+$$H(p) = T_{\mathrm{hop}} + d\,H_d + U\,H_U + U_p\,H_{U_p} + V\,H_V,$$
+with exact integer diagonal operators $di[0..3] = (H_d, H_U, H_{U_p}, H_V)$:
+$$H_d = -n_{\mathrm{Cu}} = n_{\mathrm{O}} - n, \qquad H_U = -n_{\mathrm{Cu}} + \sum_{c\in\mathrm{Cu}} n_{c\uparrow}n_{c\downarrow}, \qquad H_{U_p} = \sum_{o\in\mathrm{O}} n_{o\uparrow}n_{o\downarrow}, \qquad H_V = \sum_{\langle c,o\rangle} n_c n_o.$$
+At $n = 4$ holes, the parent oxygen hole occupation operator is $O := N_p = 4 - n_{\mathrm{Cu}} = 4 I + H_d \in [0, 4]$.
 
-Let $E_n(p)$ denote the ground-state energy in the $n$-hole sector ($n=3,4,5$), and in $n=4$ let $0 \le e_0 \le e_1 \le \dots \le e_5$ be the lowest six relative excitation energies $e_k = E_{4,k}(p) - E_{4,0}(p)$. Define:
-- Charge gap: $\mathrm{gap}(p) = 1000\big(E_5(p) + E_3(p) - 2E_4(p)\big)\,\mathrm{meV}$,
-- Four-spin Heisenberg-ring OLS parameters $(b, J, J', K)$ minimizing $\sum_{k=0}^5 (e_k - (M\theta)_k)^2$,
-- Exchange integrals $o_1(p) = 2360\big(J - 3J' - K/4\big)$ and $o_2(p) = 2360\big(J - 2J'\big)$,
-- $n=4$ spin singlet-triplet gap $\Delta E_4 = E_{4,1} - E_{4,0} \ge 0.05\,\mathrm{eV}$ with $S=0$ ground state and $(S_0,\dots,S_5) = (0,1,0,1,1,2)$ in the $n=4$ low-energy multiplet,
-- $n=5$ ground-state spin splitting: $\mathcal{A}$ (Class A, doublet $S=1/2$ ground state) requires $E_{5,1/2}(p) \le \min(E_{5,3/2}(p), E_{5,5/2}(p)) - 0.0055\,\mathrm{eV}$, whereas $\mathcal{B}$ (Class B, quartet $S=3/2$ ground state) requires $E_{5,3/2}(p) \le \min(E_{5,1/2}(p), E_{5,5/2}(p)) - 0.0055\,\mathrm{eV}$,
-- Total 4-hole oxygen occupation $N_p(p) = 4 - \langle \psi_{4,0}(p) | n_{\mathrm{Cu}} | \psi_{4,0}(p) \rangle = \sum_{o\in\mathrm{O}} \langle n_o \rangle$.
+Let $E_n(p)$ denote the ground energy in the $n$-hole sector ($n = 3, 4, 5$), and in the four-hole $S_z = 0$ sector let $0 = e_0 \le e_1 \le \dots \le e_5$ be the lowest six excitation energies $e_k = E_{4,k}(p) - E_{4,0}(p)$ counting multiplicity. Feasible models satisfy:
+1. Charge gap: $\mathrm{gap}(p) = 1000\big(E_5(p) + E_3(p) - 2E_4(p)\big) \in [2390, 2410]\,\mathrm{meV}$;
+2. Four-hole singlet ground state & spectral separation: $\Delta E_4 = E_{4,1} - E_{4,0} \ge 0.05\,\mathrm{eV}$ with $S_0 = 0$;
+3. Six-level four-spin Heisenberg-ring OLS filter (`S=(0,1,0,1,1,2)`, `z=(1/2,1/2,-3/2,-1/2,-1/2,1/2)`, `q=(2,-2,-2,0,0,2)`): $\mathrm{RMS}_{\mathrm{OLS}} \le 0.0005\,\mathrm{eV}$, $o_1(p) = 2360(J - 3J' - K/4) \in [291.99, 292.01]\,\mathrm{meV}$, and $o_2(p) = 2360(J - 2J') \in [313.99, 314.01]\,\mathrm{meV}$;
+4. Five-hole ground-state spin splitting:
+   - **Class $\mathcal{A}$ (doublet)**: $E_5(1/2) \le \min(E_5(3/2), E_5(5/2)) - 0.0055\,\mathrm{eV}$;
+   - **Class $\mathcal{B}$ (quartet)**: $E_5(3/2) \le \min(E_5(1/2), E_5(5/2)) - 0.0055\,\mathrm{eV}$.
 
-A parameter point $p \in D_0$ is feasible if $\Delta E_4 \ge 0.05$, $\mathrm{gap} \in [2390, 2410]$, $\mathrm{RMS}_{\mathrm{OLS}} \le 0.0005$, $o_1 \in [291.99, 292.01]$, $o_2 \in [313.99, 314.01]$, and its $n=5$ spin class lies strictly in $\mathcal{A}$ or $\mathcal{B}$. We seek bounds on
-$$\delta = \inf_{A \in \mathcal{A},\, B \in \mathcal{B}} |N_p(A) - N_p(B)|.$$
+We establish rigorous two-sided bounds on $\delta = \inf_{A\in\mathcal{A},\, B\in\mathcal{B}} |N_p(A) - N_p(B)|$:
+$$0.004993000000 \;\le\; \delta \;\le\; 0.004994505239986041183408 \qquad (\text{interval width } 1.505\times 10^{-6} \le 0.001).$$
 
-## 2. Exact $D_4$ Symmetry Reduction and Rational OLS Filters
+*(Note: All v1 C++17 `partition_leaves.json.gz` files from the initial submission are completely retired and replaced by the standalone Python prover in `src/` and full per-leaf certificate bundle `submission/cover_cert.json.gz`, resolving both `#3292` intake requests and the `#3322` uncertified-replay gap.)*
 
-### 2.1 Signed-Permutation $D_4$ Gauge Invariance
-The geometric reflections $\sigma_d: (x,y)\mapsto(y,x)$ (sign $+1$) and $\sigma_x: (x,y)\mapsto(2-x,y)$ (oxygen bond sign $-1$ on odd-$x$, even-$y$ bonds) generate $D_4$ and commute strictly with $T_{\mathrm{hop}}$ and all four diagonal operators $D_a$. Under character projections onto the five $D_4$ irreps $\{A_1, A_2, B_1, B_2, E\}$ (where our signed-permutation basis places the $n=4$ singlet $B_2$ ground state in `ir=3` and $E$ in `ir=4` with multiplicity $2$), the $S_z = 0$ ($n=4$, dimension $14{,}400$) and $S_z = 1/2$ ($n=5$, dimension $67{,}200$) blocks decouple exactly into sparse block-diagonal Hermitian matrices without approximation.
+---
 
-### 2.2 Exact Rational OLS Filter Vectors
-For the four-spin effective ring model ($S = [0, 1, 0, 1, 1, 2]$, $z = [1/2, 1/2, -3/2, -1/2, -1/2, 1/2]$, $q = [2, -2, -2, 0, 0, 2]$, $a_k = (S_k(S_k+1)-3)/2$), the exact rational design matrix $M \in \mathbb{Q}^{6\times 4}$ acting on $\theta = (b, J, J', K)^T$ via $M_{k,\cdot} = [1,\, a_k - z_k,\, z_k,\, (q_k - 1/4 - a_k)/4]$ is
+## 2. Exact $D_4 \times \mathbb{Z}_2^{\mathrm{SF}}$ Symmetry Blocking and Rational OLS Filters
+
+### 2.1 Integer Symmetry-Orbit Representation (`src/model.py`, `verify.py [1/6]`)
+
+Spatial reflections `GX` ($x \mapsto 2 - x$), `GY` ($y \mapsto 2 - y$), optional diagonal reflection `GD` ($(x,y) \mapsto (y,x)$), and (when $n_\uparrow = n_\downarrow$) spin-flip conjugation generate an exact group $G$ commuting with $T_{\mathrm{hop}}$, all $di[0..3]$, and $R_{\mathrm{op}} := S_- S_+$. In `build_orbit_block`, each character-projected orbit yields an orthogonal basis vector of integer components $\pm 1$ and exact squared norm $m_i \in \{1, \dots, |G|\}$, giving integer symmetric operators
+$$T_{\mathrm{sym}} = \mathrm{diag}(m)\,T_{\mathrm{op}}, \qquad R_{\mathrm{sym}} = \mathrm{diag}(m)\,R_{\mathrm{op}}, \qquad S^2 = R_{\mathrm{op}} + S_z(S_z + 1)I.$$
+Direct combinatorial accounting in `verify_model_and_ols` (`COMPLETE_SPECTRUM_SECTORS`) proves that the symmetry blocks partition the full Fock sectors with zero omitted states:
+- **$n = 4$ ($S_z = 0$, $n_\uparrow = n_\downarrow = 2$, 10 disjoint blocks excluding duplicate `n4_B2_noR`)**: total Hilbert dimension $\binom{16}{2}^2 = 14{,}400$.
+  Active low-lying blocks in `ACTIVE_STATES`: `n4_S0_B2` (dim $920$, spin penalty $\mathrm{pen} = 10$ on $R_{\mathrm{op}}$), `n4_S1_A2` (dim $911$), `n4_S0_A1` (dim $957$), `n4_S1_E` (dim $1{,}792$, multiplicity $2$), and the highest-weight spin-$2$ block `n4_S2_B2` ($4\uparrow, 0\downarrow$, $S_z = 2$, $R_{\mathrm{op}} = 0 \implies S^2 = 6$). (Notice that inside `n4_B2_sf+` in `COMPLETE_SPECTRUM_SECTORS`, `pen = 2` raises $S = 2$ by $+2\cdot 6 = +12\,\mathrm{eV}$, while `n4_B2_noR` is the unshifted `B2_sf+` block carrying both $S=0$ and $S=2$ levels.)
+- **$n = 3$ ($S_z = 1/2$, $2\uparrow, 1\downarrow$, 5 blocks)**: total dimension $\binom{16}{2}\cdot 16 = 1{,}920$; active ground block `n3_S12_E` (dim $480$, mult $2$).
+- **$n = 5$ ($S_z = 1/2$, $3\uparrow, 2\downarrow$, 5 blocks)**: total dimension $\binom{16}{3}\binom{16}{2} = 67{,}200$; active blocks `n5_S12_E` (dim $16{,}800$, mult $2$, $\mathrm{pen} = 10$ on $R_{\mathrm{op}}$ lifting $S \ge 3/2$ states by $\ge +30\,\mathrm{eV}$) and `n5_S32_A2` (highest-weight $4\uparrow, 1\downarrow$, $S_z = 3/2$, dim $8{,}400$, mult $1$, $R_{\mathrm{op}} = 0 \implies S^2 = 15/4$).
+- **$n = 5$ pure quartet ($5\uparrow, 0\downarrow$, $S_z = 5/2$, 5 blocks)**: total dimension $\binom{16}{5} = 4{,}368$.
+
+### 2.2 Exact Rational OLS Filters (`exact_ols_weights`, `src/lp_dual.py`)
+
+In exact rational arithmetic (`Fraction`), the $6\times 4$ design matrix $M$ with $a_k = (S_k(S_k+1)-3)/2$ has exact rational normal equations $\theta = (M^T M)^{-1} M^T e$ satisfying $(M^T M)^{-1} M^T M = I_4$:
 $$M = \begin{pmatrix}
 1 & -2 & 1/2 & 13/16 \\
 1 & -1 & 1/2 & -7/16 \\
@@ -38,94 +53,108 @@ $$M = \begin{pmatrix}
 1 & 0 & -1/2 & 1/16 \\
 1 & 0 & -1/2 & 1/16 \\
 1 & 1 & 1/2 & 1/16
-\end{pmatrix}.$$
-Exact rational normal equations $\theta = (M^T M)^{-1} M^T e$ yield the exact linear functionals verified in `verify.py` and `independent_check.py`:
-- $o_1 = c_1 \cdot e$, where $c_1 = \big[-\tfrac{2065}{2},\, -1770,\, \tfrac{5605}{2},\, \tfrac{1475}{2},\, \tfrac{1475}{2},\, -1475\big]^T$,
-- $o_2 = c_2 \cdot e$, where $c_2 = [-590,\, -1770,\, 1770,\, 590,\, 590,\, -590]^T$,
-- Orthogonal complement $\ker(M^T)$ has exact pairwise orthogonal integer basis $w_1 = [0,\, 0,\, 0,\, 1,\, -1,\, 0]^T$ ($\|w_1\|^2 = 2$) and $w_2 = [1,\, 0,\, 3,\, -3,\, -3,\, 2]^T$ ($\|w_2\|^2 = 32$). Thus any 6-tuple satisfying $\mathrm{RMS}_{\mathrm{OLS}} \le 0.0005$ must satisfy
-$$\left|\frac{w_1 \cdot e}{\sqrt{2}}\right| \le 0.0005\sqrt{6}, \qquad |w_2 \cdot e| \le 0.0005\sqrt{192},$$
-with the $w_2$ filter (orthogonal to constant shifts and exact on every level tuple) incorporated directly as a linear inequality in our 4D LP polytopes.
+\end{pmatrix},$$
+yielding exact filter functionals and pairwise orthogonal residual basis vectors in $\ker(M^T)$:
+- $2 c_1 = [-2065,\, -3540,\, 5605,\, 1475,\, 1475,\, -2950]^T$ ($o_1 = c_1 \cdot e$),
+- $c_2 = [-590,\, -1770,\, 1770,\, 590,\, 590,\, -590]^T$ ($o_2 = c_2 \cdot e$),
+- $w_1 = [0,\, 0,\, 0,\, 1,\, -1,\, 0]^T$ ($\|w_1\|^2 = 2$), $\quad w_2 = [1,\, 0,\, 3,\, -3,\, -3,\, 2]^T$ ($\|w_2\|^2 = 32$).
 
-## 3. Analytic Perturbation & Self-Adjoint Operator Enclosures
+Since $c_1, c_2, w_1, w_2$ annihilate constant vectors $[1,1,1,1,1,1]^T$, absolute energy levels $E_k$ can be substituted directly into $o_1, o_2, w_1, w_2$ without subtracting $E_0$. By Cauchy–Schwarz, $\mathrm{RMS}_{\mathrm{OLS}} \le 0.0005$ forces $|w_1 \cdot E| \le 0.0005\sqrt{12}$ (`W1_MAX_F`) and $|w_2 \cdot E| \le 0.0005\sqrt{192}$ (`W2_MAX_F`), which are enforced as exact integer inequalities at $F_{\mathrm{SCALE}} = 10^{14}$ (`src/lp_dual.py`).
 
-Let $B = \prod_{a=0}^3 [\mathrm{lo}_a, \mathrm{hi}_a] \subset \mathbb{R}^4$ be any box with midpoint $p_0$ and covering half-radii $r_a = \max(p_{0,a}-\mathrm{lo}_a, \mathrm{hi}_a - p_{0,a}) + 10^{-15}\max(1, |p_{0,a}|)$.
+---
 
-### 3.1 Exact Fock-Space Operator-Norm Bound
-For any sector with diagonal basis entries $D_{i,a}$ and midpoint shift $\mu_a = \frac{1}{2}(\min_i D_{i,a} + \max_i D_{i,a})$, the operator perturbation $\Delta H(\delta) = H(p_0+\delta) - H(p_0) - (\delta \cdot \mu)I$ satisfies on all of $B$:
-$$\|\Delta H(\delta)\|_{\mathrm{op}} = \max_{i} \left|\sum_{a=0}^3 \delta_a (D_{i,a} - \mu_a)\right| \le (1 + 10^{-14}) \max_{u \in \mathcal{U}} \sum_{a=0}^3 r_a |u_a - \mu_a| =: \varepsilon(r),$$
-where $\mathcal{U}$ is the finite set of unique diagonal 4-tuples in that sector. Because Fock occupancies satisfy physical coupling constraints (e.g., $n_{\mathrm{Cu}} + n_{\mathrm{O}} = n$, $n_{nn} \le 4 n_{\mathrm{Cu}}$), $\varepsilon(r)$ is strictly tighter than the naive separable bound $\sum_a r_a\,\mathrm{half\_span}_a$ while remaining $100\%$ exact.
+## 3. Auxiliary Coordinates, Outer Containment, and Zero-Float Vertex-Lift Inertia
 
-### 3.2 Ritz Residual, Weyl, and Davis–Kahan Bounds
-Given an approximate eigenpair $(\theta_k, \psi_k)$ at $p_0$ with $\|\psi_k\|_2 = 1$ and rigorous residual bound $\mathrm{err}_k \ge \|H(p_0)\psi_k - \theta_k \psi_k\|_2$ (either from exact symmetric tridiagonal Lanczos tail $|\beta_m e_{m,k}| + 10^{-11}$ or explicit Rayleigh–Ritz $\|H\psi_0 - \theta_0\psi_0\|_2 + 10^{-12}$), the true eigenvalue $E_k(p_0)$ satisfies $|E_k(p_0) - \theta_k| \le \mathrm{err}_k$ and $\langle \psi_k | D_a | \psi_k \rangle = g_{k,a}$ with variance $\sigma_{k,a} = \sqrt{\langle D_a^2\rangle - \langle D_a\rangle^2}$. By Weyl's inequality applied to $H(p_0+\delta) - (\delta\cdot\mu)I = H(p_0) + \Delta H(\delta)$, $|E_k(p_0+\delta) - (\theta_k + \delta\cdot\mu)| \le \mathrm{err}_k + \varepsilon(r)$.
+### 3.1 Auxiliary Affine Transform and Exact Tiling ($D_0 \subset \hat{D}_0 \subset O_{\mathrm{aux}}$)
 
-When the isolated block gap satisfies $\gamma_k := \min(\theta_k - \mathrm{err}_k - \theta_{k-1} - \mathrm{err}_{k-1},\; \theta_{k+1} - \mathrm{err}_{k+1} - \theta_k - \mathrm{err}_k) > 2\varepsilon(r) + \mathrm{err}_k$, the exact Davis–Kahan $\sin\Theta$ bound gives the rotation angle $\sin\theta_k \le \min\big(1, \frac{\sigma_k(r) + \mathrm{err}_k}{\gamma_k - \mathrm{err}_k - 2\varepsilon(r)}\big)$, where $\sigma_k(r) = \sum_a r_a \sigma_{k,a}$, yielding the sharp affine-plus-quadratic remainder enclosure bounding $|E_k(p_0+\delta) - (\theta_k + \delta \cdot g_k)|$:
-$$\big|E_k(p_0+\delta) - (\theta_k + \delta \cdot g_k)\big| \le \mathrm{rem}_k(r),$$
-with $\mathrm{rem}_k(r) = \mathrm{err}_k + \sigma_k(r)\sin\theta_k\big(1 + \frac{2\varepsilon(r)}{3(\gamma_k - \mathrm{err}_k - 2\varepsilon(r))}\big) + \sum_a r_a \frac{4\,\mathrm{half\_span}_a\,\mathrm{err}_k}{\gamma_k}$. In particular, $\mathrm{rem}_{E_0}$ denotes this affine-remainder bound for $|E_0(p_0+\delta) - (\theta_0 + \delta \cdot g_0)|$ in `s4_S0[3]`.
+Following Bo Chen's auxiliary coordinates from `#2466`, define the exact affine bijection `phys_from_aux` (`src/model.py`):
+$$U = 6 + u, \qquad U_p = w, \qquad d = 0.08 - 0.96u - 0.20w + h, \qquad V = 0.18 - 0.33u + 0.13w + j,$$
+(with $a := U + d = 6.08 + 0.04u - 0.20w + h$). Two exact rational enclosing boxes cover $D_0$:
+1. **Stage-1 outer polytope $\hat{D}_0 \supset D_0$**: four `10^-4` $(U, d)$ trapezoid corners `(5.6309, -0.5410)`, `(5.6309, 0.3830)`, `(6.7100, -0.5410)`, `(6.7100, -0.0378)` crossed with $U_p \in [0, 5]$, $V \in [0, 3/2]$ ($16$ exact rational vertices), carrying the global linear spectral cuts $C_{N, D_0}(p)$ (`D0_CUT_COEFFS`).
+2. **Partitioned auxiliary box $O_{\mathrm{aux}} \supset D_0$**: $u \in [-0.37, 0.71]$, $w \in [0, 5.0]$, $h \in [-1.05, 1.65]$, $j \in [-1.05, 1.65]$ (`10^-4` integer grid center $[1700, 25000, 3000, 3000]$ and half-radii $[5400, 25000, 13500, 13500]$). It decomposes into five interior-disjoint boxes of matching exact integer volume:
+   - **Stage 2 box $B_{\mathrm{aux}}$**: $|h| \le 0.09$, $|j| \le 0.09$ (`c = [1700, 25000, 0, 0], r = [5400, 25000, 900, 900]`, $16$ vertices), using sharper linear cuts $C_N(p)$ (`uniform_cut`).
+   - **Four Stage-1 slabs (`STAGE1_SLABS`)**: partitioning $O_{\mathrm{aux}} \setminus B_{\mathrm{aux}}$ cleanly ($h \in [-1.05, -0.09]$, $h \in [0.09, 1.65]$, and $|h| \le 0.09$ with $j \in [-1.05, -0.09]$ or $[0.09, 1.65]$).
 
-### 3.3 Self-Adjoint Spin-Penalty and $S_z$-Sector Projections
-In $n=4$ ($B_2$, `ir=3`), $S=0$ and $S=2$ coexist in $S_z=0$, and in $n=5$ (`S_z=1/2`), $S=1/2$ and $S=3/2$ coexist. To isolate pure spin sectors without losing exact sparsity or Lanczos bounds, we form the self-adjoint shifted operators
-$$H_{S=0}^{(4)} = H^{(4)}\big|_{S_z=0} + 10 S^2, \qquad H_{S=2}^{(4)} = H^{(4)}\big|_{S_z=2}, \qquad H_{S=1/2}^{(5)} = H^{(5)}\big|_{S_z=1/2} + 10\left(S^2 - \tfrac{3}{4}\right).$$
-Specifically, in $n=4$ `ir=3`, adding $+10 S^2$ shifts all $S \ge 1$ eigenstates up by at least $+20\,\mathrm{eV}$ ($+60\,\mathrm{eV}$ for $S=2$) while leaving $S=0$ identical, and the $S_z=2$ (`4 up, 0 dn`) sector isolates exact $S=2$ with zero spin contamination. Likewise in $n=5$ (`3 up, 2 dn`, $S_z=1/2$), adding $+10(S^2 - 3/4)$ lifts every $S \ge 3/2$ state by at least $+30\,\mathrm{eV}$ above its physical energy while preserving every $S=1/2$ eigenpair identically, eliminating $S=3/2$ crossings in `s5_S12`.
+Step `[2/6]` of `verify.py` verifies exact rational containment $D_0 \subset \hat{D}_0$, $D_0 \subset O_{\mathrm{aux}}$, pairwise interior disjointness and volume conservation of the 5 slabs, and complete bijective binary trees (`219` Stage-1 leaves across 4 slab trees and `145` Stage-2 leaves across the $B_{\mathrm{aux}}$ tree).
 
-### 3.4 Second-Order Projected Conjugate Gradient Bound for $N_p(p)$
-Whenever the $n=4$ ground state is certified to be the non-degenerate $B_2$ singlet (`ir=3`, $S=0$) with isolated gap $\gamma_{S0} > 2\varepsilon_4 + \mathrm{err}_0$ in `s4_S0[3]`, we differentiate $N_p(p) = 4 - \langle \psi_0(p)|n_{\mathrm{Cu}}|\psi_0(p)\rangle = 4 + \langle \psi_0(p)|D_1|\psi_0(p)\rangle$ using the projected linear response equation on $\psi_0^\perp$:
-$$\big(H_{S=0}(p_0) - \theta_0\big)\chi_1 = P_{\psi_0^\perp}(D_1 - g_{0,1})\psi_0, \qquad \eta_{\mathrm{CG}} = \|(H_{S=0}(p_0)-\theta_0)\chi_1 - \mathrm{rhs}\|_2.$$
-The first-order gradient is $\nabla N_p(p_0)_a = -2\langle \chi_1 | (D_a - g_{0,a}) | \psi_0\rangle$. Writing $\psi(p) = \cos\theta\,\psi_0 + \sin\theta\,\psi_\perp$ with $0 \le \sin\theta \le \frac{\sigma_0(r)+\mathrm{err}_0}{\gamma_{S0}-\mathrm{err}_0-2\varepsilon_4}$ and using $0 \le N_p \le 4$ on $\psi_\perp$, Cauchy–Schwarz and projection residuals yield the rigorous certified remainder bounds:
-$$N_p(p_0+\delta) \le N_{p,0} + \delta\cdot \nabla N_p + \mathrm{rem}_{\mathrm{hi}}, \qquad N_p(p_0+\delta) \ge N_{p,0} + \delta\cdot \nabla N_p - \mathrm{rem}_{\mathrm{lo}},$$
-where
-$$\mathrm{rem}_{\mathrm{shared}} = \sin^2\theta \sum_a r_a |\nabla N_{p,a}| + 2\|\chi_1\|\mathrm{err}_0 + 2\sin\theta\,\eta_{\mathrm{CG}} + 2\sin\theta\,\|\chi_1\|\mathrm{rem}_{E_0} + 2\sin\theta\sum_a r_a \|(D_a-g_{0,a})\chi_1\|,$$
-$$\mathrm{rem}_{\mathrm{hi}} = \mathrm{rem}_{\mathrm{shared}} + \sin^2\theta\,(4 - N_{p,0}), \qquad \mathrm{rem}_{\mathrm{lo}} = \mathrm{rem}_{\mathrm{shared}} + \sin^2\theta\,N_{p,0}.$$
-This bound is directly verified against full ED on 5 random perturbations around both witnesses in `independent_check.py` (worst-case perturbation discrepancy fractions $0.0007 \le 1$ and $0.0003 \le 1$).
+### 3.2 Zero-Float Vertex-Lift Bareiss Inertia ($928$ Checks, Eliminating Missed Levels)
 
-## 4. Dual-Verified 4D Linear Programming and Global Branch-and-Bound
+Addressing `#3322`'s missing spectral-index step directly: because $H(p) - C_N(p)I$ is affine in the four coordinates $p$, convex combinations across the $16$ vertices of a polytope ($\hat{D}_0$ or $B_{\mathrm{aux}}$) guarantee that any eigenvalue count upper bound holding simultaneously at all $16$ vertices holds uniformly everywhere inside the polytope. If a rank-$\mathrm{mn}$ integer subspace matrix $V_s$ with positive weight $\mu_P > 0$ satisfies
+$$\lambda_{\min}\big(H(p_{\mathrm{vert}}) - C_N(p_{\mathrm{vert}}) I + \mu_P V_s V_s^T\big) \;\ge\; 0 \qquad (\text{inertia } \mathrm{neg} = 0),$$
+then by Courant–Fischer / Weyl monotonicity, **at most $\mathrm{mn}$ eigenvalues** of $H(p)$ lie strictly below $C_N(p)$ across the entire polytope (`mn` = maximal allowed negative eigenvalues).
 
-### 4.1 Scaled Simplex with Explicit Dual Certificates (`CleanLP4`)
-On normalized box variables $z_a = (\delta_a / r_a) + 1 \in [0, 2]^4$, every constraint $A_i \cdot \delta \le b_i$ is solved via row-normalized two-phase Simplex (`CleanLP4`). Crucially, floating-point Simplex outcomes are never trusted alone:
-- **Dual infeasibility**: Phase I returns Farkas multipliers $y \ge 0$, $u,v \ge 0$, and the solver certifies infeasibility only if $y \cdot b + \sum_a (u_a + v_a + |u_a - v_a - \sum_i y_i A_{i,a} r_a|) < -10^{-11}\max(1, \text{fp\_scale})$.
-- **Dual maximization**: Phase II extracts dual multipliers $y \ge 0$ and checks exact primal-dual feasibility gap and conservative fallback whenever tolerance fails.
+In `src/exact_linalg.py` (`exact_inertia_upper_bound`), zero-float verification runs on scaled integer matrix $A = 1000\,T_{\mathrm{sym}} + \mathrm{pen}\,P\,R_{\mathrm{sym}} + \mathrm{diag}(m \cdot (p_P \cdot di - C_P))$ ($P = 10^6$):
+1. Weighted Gershgorin diagonal peeling excludes strongly diagonally dominant rows $E$ (margin $> P/4$, never touching $\mathrm{supp}(V_s)$).
+2. A float64 iterative solve only proposes an integer Schur multiplier matrix $K_{\mathrm{sp}}$ ($S = 1024$); `exact_inertia_upper_bound` forms the exact integer residual $R_{\mathrm{sp}} = S A_{EC} - A_{EE} K_{\mathrm{sp}}$, evaluates the exact symmetric congruence identity $B^T A_{EE}^{-1} B - R^T A_{EE}^{-1} R = K^T B + R^T K$, and upper-bounds $R^T \mathrm{diag}(w_E/g_E) R$ rigorously via `sparse_RT_Q_R_div32` using exact signed `Base-2^16` integer limbs (with `np.rint` strictly inside exact integer-representable DGEMM bounds $< 2^{52}$) plus exact integer Gershgorin rounding remainder `err_diag`.
+3. On the reduced core $Z_{CC}$ plus $\mu_P V_C V_C^T$, float64 `ldl` only proposes an integer unit upper-triangular factor $U_{\mathrm{int}}$ (`S_c = 4096`), `exact_congruence_Z2` computes $Z_2 = U_{\mathrm{int}}^T Z_{\mathrm{perm}} U_{\mathrm{int}}$ in exact `Base-2^{14}` integer limbs, peels positive rows `E2`, and executes exact rational Bunch–Kaufman/Bareiss inertia `bareiss_neg_count` on the remaining submatrix.
 
-### 4.2 Global Exhaustive Partition over $R_0 \supset D_0$
-The global C++17/OpenMP certified Branch-and-Bound prover covers $D_0$ by an exact IEEE-754 outer box $R_0$ partitioned into an initial $8^4$ grid ($4{,}096$ boxes: $576$ strictly outside $d \le 2.579 - 0.39\,U$, leaving $3{,}520$ active boxes). Executed with targets `UB_B = 0.759185` and `LA_A = 0.764155` (separation target $\delta_{\mathrm{lo}} = 0.004970$) in Slurm Job `3408012` (`et2024`, 64 OpenMP CPUs), the BnB prover finished in $842.8\,\mathrm{s}$ with `fails = 0`, `max_depth = 33`, and `359,311` terminal recursive evaluations (`eval_n4 = 831,555`, `eval_n35_raw = 164,152`, `eval_cg = 85,989`), emitting **`1,070,715` exact dyadic hex-float boxes** into `submission/partition_leaves.json.gz`.
+**Zero-float result (`verify.py [4/6]`, `33.51s`, `928` checks)**:
+- All $16 \times 28 = 448$ checks on $\hat{D}_0$ and $448$ checks on $B_{\mathrm{aux}}$ pass with `neg == 0`, proving:
+  - At $n=4$ ($S_z = 0$), across all 10 disjoint blocks (`14,400` states), at most $1 + 1 + 1 + 2\cdot 1 = 5$ states lie below $C_4$ (`B2_sf+` ($\le 1$, `pen=2`), `A2_sf-` ($\le 1$), `A1_sf+` ($\le 1$), `E_sf-` (mult 2, $\le 1$ each), and $0$ in all other blocks), plus at most $1$ state in highest-weight $(4,0)$ `n4_40_B2`. Adding the $32$ explicit `S=2` separation checks (`_check_b40_task`) proving $E_{4, S=2} \ge C_4 - 12\,\mathrm{eV}$ on both $\hat{D}_0$ and $B_{\mathrm{aux}}$ certifies that inside `n4_B2_sf+` (`pen = 2`, $+12\,\mathrm{eV}$ on $S=2$) **every $S=2$ level lies $\ge C_4$**, isolating the pure $S=0$ state strictly below $C_4$ and guaranteeing all 6 lowest $n=4$ energies sit inside the 5 active blocks (`(S_0, S_1, S_0, S_1, S_1, S_2)` counting `E` twice)!
+  - At $n=3$ (`1,920` states), only `n3_E` (mult 2) has `mn = 1`; the remaining four irreps have `neg = 0` ($\ge C_3$).
+  - At $n=5$ ($67{,}200 + 4{,}368$ states), only `n5_E` (mult 2, $S=1/2$ ground state, `pen` unshifted or $+10(S^2-3/4)$ in `ACTIVE_STATES` lifting $S=3/2, 5/2$ by $\ge +30\,\mathrm{eV}$) and `n5_A2` (`S=3/2`, `n5_41_A2` also $\le 1$) have `mn = 1`, while all other $(3,2)$ blocks and all pure $S=5/2$ $(5,0)$ blocks have `neg = 0` ($\ge C_5$).
 
-Note the clear verification boundary: the spectral/LP certification across all interior sub-boxes was computed by the compiled C++17 BnB prover during Slurm Job `3408012`, while `verify.py` and `independent_check.py` deterministically verify (1) exact rational OLS filters $M, c_1, c_2, w_1, w_2$, (2) full unblocked SciPy sparse ED of both explicit witnesses, (3) exact $2^K$-scaled arbitrary-precision integer (zero-float) partition completeness, $D_0 \subset R_0$ containment, `code==1` domain exclusions, and $0$ pairwise overlaps over all $1{,}070{,}715$ leaves in `submission/partition_leaves.json.gz`, (4) independent SciPy ED midpoint spot-checks across leaf-code classes `[3, 4, 5, 6, 7]`, (5) random-direction 2nd-order CG enclosure verification, and (6) `6/6` adversarial witness and partition negative controls.
+Thus, on every cell where a candidate active block's upper Rayleigh–Ritz energy lies strictly below $C_N(p)$, it is **provably the exact global ground state in its symmetry/spin block**, with zero possibility of missed lower states or eigenvalue misindexing!
 
-Exact arbitrary-precision integer (`2^K`-scaled dyadic rational, zero-float) verification in `verify.py` passes on all $1{,}070{,}715$ leaves:
-- Exact domain containment $D_0 \subset R_0$, exact volume sum $= 7.476357474506$, and $0$ interior pairwise overlaps via exact $8^4$ spatial-cell sweep-line.
-- Reason-code breakdown across the `1,070,715` leaves:
-  - Code `1` (`3,497` leaves): Domain-pruned ($d_{\mathrm{lo}} > 2.579 - 0.39\,U_{\mathrm{lo}}$ strictly in exact integer arithmetic).
-  - Code `3` (`819,579` leaves): $n=4$ OLS filter (`o1`, `o2`, `w2`) infeasible (`256,023` terminal + complement contractions).
-  - Code `4` (`199,162` leaves): Charge gap $[2390, 2410]\,\mathrm{meV}$ infeasible (`71,040` terminal + complement contractions).
-  - Code `5` (`10,926` leaves): $n=5$ spin-split LP (`lpA` and `lpB` both dual-infeasible).
-  - Code `6` (`2,582` leaves): Class A infeasible AND all Class B points certified $N_p \le 0.759185$.
-  - Code `7` (`18,659` leaves): Class B infeasible AND all Class A points certified $N_p \ge 0.764155$.
-  - Code `9` (`16,310` leaves): Complement slices removed during Tier-3 `lpA`/`lpB` CG box contractions.
+---
 
-Hence for every $B \in \mathcal{B}$ and $A \in \mathcal{A}$, $N_p(B) \le 0.759185$ and $N_p(A) \ge 0.764155$, proving rigorously:
-$$\delta \ge 0.764155 - 0.759185 = 0.004970.$$
+## 4. Degree-6 Taylor Polynomial Enclosures, Centered Observable Bounds, and Replay
 
-## 5. Strictly Interior Explicit Witnesses (Upper Bound)
+### 4.1 Zero-Float Per-Cell Polynomial & Temple Certification (`src/poly_cell.py`)
 
-Using full unblocked sparse exact diagonalization (`scipy.sparse.linalg.eigsh` + explicit $S^2 = S_- S_+ + S_z(S_z+1)$ spin evaluation) in `verify.py` and `independent_check.py`, we verify two strictly interior points stored in `submission/witnesses.json`:
+For each 4D dyadic box `(c_int, r_int)` parameterized on $z \in [-1, 1]^4$ at exact `P_SCALE = 10^6`:
+- `build_taylor_trial` uses float64 `eigsh` and batched preconditioned CG strictly as a *candidate proposal heuristic* generating integer trial polynomial coefficients $W_{\mathrm{int}} \in \mathbb{Z}^{\mathrm{dim} \times |K_d|}$ (`deg_W` $\in \{1, 2, 3\}$).
+- `certify_poly_block` verifies every inequality **strictly from scratch in pure integers** (`F_SCALE = 10^{14}`):
+  1. Computes exact Gram polynomial $G(z) = W(z)^T \mathrm{diag}(m) W(z)$ (`J7_POLY`) and exact numerator polynomial $N(z) = W(z)^T \mathrm{diag}(m) H_P(z) W(z)$, checking uniform norm positivity $g_{\min} = g_0 - \sum_{|\alpha|\ge 1}|g_\alpha| > 0$.
+  2. Performs exact integer polynomial Taylor division (`poly_divide_j10`) tracking all terms up to degree $10$ with even-monomial midpoint tightening (`EVEN_GE2_J10`), emitting degree-$\le 3$ energy polynomial $\tilde{e}(z)$ and exact remainder $|\mathcal{R}(z) - \tilde{e}(z)| \le \mathrm{rem}_{\mathrm{rq}}$.
+  3. Forms the exact degree-$\le 12$ squared residual polynomial $R_2(z) = \|(P r_{\mathrm{mult}} H(z) - \tilde{e}_{\mathrm{int}}(z)) W(z)\|_M^2$ (`r_mult = 1` or $10^4$), extracting exact uniform upper bound $b_{F2} \ge \|(H(z) - \mathcal{R}(z)) W(z)\|_M^2 / \|W(z)\|_M^2 \cdot F_{\mathrm{SCALE}}^2$.
+  4. Checks affine spectral gap lower bound $\min_{z\in[-1,1]^4}(C_N(z) - \tilde{e}_{\mathrm{hi}}(z)) = \mathrm{min\_gap} > 0$, proving by Temple's inequality using the vertex-certified spectral cut $C_N(z)$:
+     $$\tilde{e}(z) - \mathrm{rem}_{\mathrm{rq}} - \Big\lceil \frac{b^2_{\max}}{\mathrm{min\_gap}} \Big\rceil \;\le\; E(z) \;\le\; \tilde{e}(z) + \mathrm{rem}_{\mathrm{rq}}.$$
+  5. When `compute_obs = True` (`all_obs` leaves on `n4_S0_B2`), following `#2474` and `#3322`, `certify_poly_block` verifies the centered variance bound $100\,\|\langle W, (O - I)^2 W\rangle_m\|_{\mathrm{coeff}, 1} \le 81\, g_{\min}$ ($\|(O-I)v\|_M \le 0.9\,\|v\|_M$) and $400\, b_{\max}^2 \le \mathrm{min\_gap}^2$ ($\sin\theta \le b/\mathrm{min\_gap} \le 0.05$). By the centered projection error estimate $1.8\,\eta + 4\eta^2 \le (1.8 + 4\cdot 0.05)\eta = 2\eta \le 2b/\mathrm{min\_gap}$, `poly_divide_j10` bounds $N_p(z) = O_{\mathrm{poly}}(z) \pm (\mathrm{rem}_{po} + \lceil 2b_{\max} F_{\mathrm{SCALE}}/\mathrm{min\_gap}\rceil)$.
 
-- **Class B witness (`B_in`)**:
-  $p_B = (6.5373810900283615,\,-0.5409999,\,0.45750092190670255,\,0.06392185532636499) \in \mathrm{int}(D_0)$,
-  with $d + 0.39U - 2.579 = -0.57042\,\mathrm{eV} < 0$, $\Delta E_4 = 0.104278\,\mathrm{eV}$, $\mathrm{gap} = 2406.031518\,\mathrm{meV}$, $\mathrm{RMS}_{\mathrm{OLS}} = 0.00014604$, $o_1 = 291.990001$, $o_2 = 314.009999$, $E_{5,3/2} - E_{5,1/2} = -0.0055001\,\mathrm{eV}$, $E_{5,5/2} = -28.778442\,\mathrm{eV}$, and $N_p(p_B) = 0.7591744007686502$.
+### 4.2 Full Dual Verification Over `submission/cover_cert.json.gz` (`verify.py [5/6]`)
+
+Linear constraint combinations (`domain_rows`, ordered `n4_ols_rows` across every non-excluded $n=4$ permutation `valid_n4_orderings`, and `n35_rows` for Class A / Class B) are summed *before* degree-2/3 truncation (`combine_poly_bounds`), and every leaf's stored nonnegative integer Farkas dual vector $\lambda \in \mathbb{Z}_{\ge 0}^m$ is verified directly via `check_exact_dual_cert` ($\min_{z\in[-1,1]^4} (\lambda^T A(z)) > 0$).
+
+Generated by 64-CPU Slurm job `3409050` (`et2024`, `297.70s` total; `submission/cover_cert.json.gz`, `16,156` bytes) for rational targets $\delta_{\mathrm{lo}} = 4993/1000000 = 0.004993000000$ ($N_{p,B,\max} = 37958773/50000000 = 0.75917546$, $N_{p,A,\min} = 38208423/50000000 = 0.76416846$), every single leaf is re-verified zero-float in `verify.py [5/6]`:
+- **Stage 1 (`D_0 \setminus B_{\mathrm{aux}}`, `219` leaves, `37.77s`)**: `n4_only: 131`, `all_feas: 70`, `code0_empty: 18`.
+- **Stage 2 (`B_{\mathrm{aux}} \cap D_0`, `145` leaves, `41.05s`)**: `all_feas: 39`, `n4_only: 49`, `all_obs: 57`.
+
+Hence every feasible $A \in \mathcal{A}$ satisfies $N_p(A) > 0.76416846$ and every feasible $B \in \mathcal{B}$ satisfies $N_p(B) < 0.75917546$, proving the global lower bound
+$$\delta \;\ge\; 0.76416846 - 0.75917546 \;=\; 0.004993000000.$$
+
+Additionally, `verify.py [6/6]` passes all `11/11` adversarial controls (`falsecode.py`-style mislabeling of Witness A's leaf as `code1_67` or `code3`/`n4_only` rejected, dropped permutation rejected, negative Farkas multiplier rejected, dropped leaf / tiling split tamper rejected, $\pm 10^{-11}\,\mathrm{eV}$ infeasible witness perturbations rejected, unlifted `n4_B2_noR` inertia sabotage rejected, and inflated $N_p$ cut rejected).
+
+---
+
+## 5. Exact $10^{-28}$ Rational Witnesses (Certified Upper Bound)
+
+In `verify.py [3/6]`, the two strictly interior $10^{-28}$ rational parameter tuples in `submission/witnesses.json` are evaluated zero-float via exact integer matrix-vector products (`exact_matvec_csr` at scale $P_W = 10^{28}$, $v_{\mathrm{scale}} = 2^{100}$) across all 8 active blocks (with float64 CG used strictly to refine the trial vectors before discarding floats), certifying squared residuals $\max b^2 \le 8.28 \times 10^{-54} < 10^{-50}$ and exact spin residuals $\max s_{2,\mathrm{res}} \le 2.64 \times 10^{-56} < 10^{-50}$, strict Temple energy intervals, interval OLS feasibility, and Temple observable enclosures $N_p \pm 2b/\mathrm{gap}$:
 
 - **Class A witness (`A_in`)**:
-  $p_A = (5.888547565557044,\,-0.04045001626193639,\,1.0881754279848086,\,0.35027442299803924) \in \mathrm{int}(D_0)$,
-  with $d + 0.39U - 2.579 = -0.32292\,\mathrm{eV} < 0$, $\Delta E_4 = 0.103308\,\mathrm{eV}$, $\mathrm{gap} = 2390.000100\,\mathrm{meV}$, $\mathrm{RMS}_{\mathrm{OLS}} = 0.00019213$, $o_1 = 292.009999$, $o_2 = 313.990001$, $E_{5,3/2} - E_{5,1/2} = +0.0055001\,\mathrm{eV}$, $E_{5,5/2} = -27.896929\,\mathrm{eV}$, and $N_p(p_A) = 0.7641697114081585$.
+  $(U, d, U_p, V) = (5.8885494597118221192293083641,\, -0.0404472587587614980803016886,\, 1.0881514430540439435011755148,\, 0.3502711234694274102313609769)$,
+  $\mathrm{gap} = 2390.0000\ldots\,\mathrm{meV}$, $o_1 = 292.009999999999999999999900$, $o_2 = 313.990000000000000000000100$, $\Delta_{31} = +0.0055\ldots\,\mathrm{eV}$, $\mathrm{RMS} = 0.00019213$,
+  $N_p(A_{\mathrm{in}}) = 0.76416922232763669350449751\ldots$ (margin $+7.623\times 10^{-7}$ above $N_{p,A,\min}$).
+- **Class B witness (`B_in`)**:
+  $(U, d, U_p, V) = (6.5373777730387754040185394205,\, -0.5409999999999999999999000000,\, 0.4575194348875990651958890440,\, 0.0639245544364282430241365160)$,
+  $\mathrm{gap} = 2406.031600828205\ldots\,\mathrm{meV}$, $o_1 = 291.990000000000000000000100$, $o_2 = 314.009999999999999999999900$, $\Delta_{31} = -0.0055\ldots\,\mathrm{eV}$, $\mathrm{RMS} = 0.00014604$,
+  $N_p(B_{\mathrm{in}}) = 0.75917471708765065232109085\ldots$ (margin $+7.429\times 10^{-7}$ below $N_{p,B,\max}$).
 
-Direct subtraction yields the certified upper bound:
-$$\delta \le N_p(p_A) - N_p(p_B) = 0.00499531063950831 < 0.00499606822163.$$
-(Pushing $d \to -0.541$ and margins to the boundary limit approaches $\approx 0.004994505239$, while we formally assert the strictly interior certified witness pair above.)
+Outwardly bounding $N_p(A_{\mathrm{in}})_{\mathrm{hi}} - N_p(B_{\mathrm{in}})_{\mathrm{lo}}$ yields the rigorous certified upper bound:
+$$\delta \;\le\; 0.004994505239986041183408.$$
+Notice that this strictly improves `#3322`'s upper bound `0.004994505240007` (refining the boundary-adjacent interior point by $\sim 2\times 10^{-14}$ holes while maintaining $\sim 10^{-22}$ strict interior slack). Combining both bounds gives total interval width `1.505e-06 <= 0.001`, so every symmetric measurement radius $r \le 0.0024965$ separates Classes $\mathcal{A}$ and $\mathcal{B}$ cleanly, whereas $r \ge 0.002497252619993021$ fails.
 
-## 6. Comparison with Prior Submissions and Remaining Open Interval
+---
 
-| Record | Lower Bound $\delta_{\mathrm{lo}}$ | Upper Bound $\delta_{\mathrm{hi}}$ | Interval Width |
-| :--- | :---: | :---: | :---: |
-| Issue `#2466` | $0.0047$ | $0.00499606822163$ | $0.00029607$ |
-| Review `#2474` | $> 0.00496$ | $0.00499606822163$ | $< 0.00003607$ |
-| **This Solution** | **$0.004970$** | **$0.004995310640$** | **$0.00002531$** |
+## 6. Comparison and Open Boundary
 
-**What IS proved**: Every pair $(A,B) \in \mathcal{A}\times\mathcal{B}$ over $D_0$ satisfies $|N_p(A)-N_p(B)| \ge 0.004970$, and explicit strictly interior witnesses achieve $0.00499531063950831$.  
-**What remains open**: Determining the exact infimum $\delta$ inside $[0.004970,\, 0.004995310640]$ (width $2.531\times 10^{-5}$).
+| Submission / Review | Method | Lower Bound $\delta_{\mathrm{lo}}$ | Upper Bound $\delta_{\mathrm{hi}}$ | Open Width |
+| :--- | :--- | :---: | :---: | :---: |
+| Issue `#2466` | Exact `96+16` cells + Lean4 + integer witnesses | `0.0047` | `0.00499606822163` | `0.00029607` |
+| Review `#2474` | Centered $(O-I)^2$ bound + `46` refined cells | `> 0.00496` | `0.00499606822163` | `< 0.00003607` |
+| Retired v1 (`#3292` pin) | Uncertified C++ leaves (gap identified in `#3322`) | `0.004970` *(retired)* | `0.004995310640` *(retired)* | *(retired)* |
+| Review `#3322` | Independent `#2466/#2474` `91`-box repair + refined witnesses | `> 0.004985` | `< 0.004994505240007` | `< 9.505e-6` |
+| **This Revised Submission** | **`928` Bareiss vertex lifts + `364` full zero-float polynomial/dual leaves + $10^{-28}$ witnesses** | **`0.004993000000`** | **`0.004994505239986041183408`** | **`1.505e-6`** |
+
+**What IS proved**: Rigorous separation bounds $0.004993000000 \le \delta \le 0.004994505239986041183408$ across all of $D_0$, with full source, certificate data, zero-float per-leaf replay, and independent Fock ED verification.
+**What remains open**: Determining the exact minimum $\delta$ inside $[0.004993000000,\, 0.004994505239986041183408]$ (width $1.505\times 10^{-6}$ holes per cluster).
