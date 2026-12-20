@@ -9,17 +9,19 @@ Rigorous finite-blocklength constructive lower bounds via $Y$-parity permutation
 2. **Smith–Smolin (`arXiv:0712.2471` §IV.B) Flagged-AD Upper Bound & Literature Comparison ($0 < p \le p_0$)**:
    Evaluating the degradable flagged extension $\hat{\mathcal{C}}_p(\rho) = \frac{1}{2}\mathcal{D}_+(\rho)\otimes|0\rangle\langle 0| + \frac{1}{2}\mathcal{D}_-(\rho)\otimes|1\rangle\langle 1|$ recovers the **Smith–Smolin** bound (`arXiv:0712.2471`, Eqs. (42)–(45)):
    $$Q(\mathcal{C}_p) \le P(\mathcal{C}_p) \le H_2\!\left(\frac{(1-2p)^2}{2}\right) - H_2\big(2p(1-p)\big) \qquad \forall p \in [0, p_0].$$
-   - Strictly tightens Bell-diagonal max-Rains $1 + 2\log_2(1-p)$ across $(0, 1-1/\sqrt{2})$ (proved analytically).
-   - At small $p$, it exceeds $Q^{(1)}(\mathcal{C}_p) = 1 - 2H_2(p)$ by $+2p + O(p^2\log(1/p))$ (`+0.020139` at $p=0.01$, `+0.039831` at $p=0.02$): LLS (`arXiv:1705.04335`) is tighter for $p < 0.008234$, Wang (`[Wan21]`, KFG $a=b=1, c=0$) for $p < 0.063763$, and **KFG $Q_{f\min}$** (`arXiv:2008.02461` Eq. (54)) is tightest on **$p \in (0, 0.099592)$**.
-   - On **$p \in [0.0996, p_0 \approx 0.14645]$** — the entire superadditivity regime — **Smith–Smolin is strictly the sharpest** among all five bounds and closes cleanly to $0$ at $p_0$.
-3. **Certified Permutation-Invariant $Y$-Parity Dicke Lower Bounds ($p \le 0.1180$)**:
-   Generalizing Bhalerao–Leditzky (`arXiv:2508.09978`, Sec. 5.1.2 & Sec. 6.2.1, convex i.i.d. mixtures $\frac{1}{2}(\psi_1^{\otimes n} + \psi_2^{\otimes n})$ peaking around $n=18$) to arbitrary entangled $Y$-parity $\mathrm{Sym}^n(\mathbb{C}^2)$ purifications beats exact $Q^{(1)}(\mathcal{C}_p) = \max\{0, 1-2H_2(p)\}$ at $p = 0.1095$ ($n=3$: $[+0.0037717580028, +0.0037717580029] > +0.003189$) and reaches certified positive capacity up to $p = 59/500 = 0.1180$ ($n=29$: $[+0.0000197571658, +0.0000197572264]$).
+   - Strictly tightens Bell-diagonal max-Rains $1 + 2\log_2(1-p)$ across $(0, 1-1/\sqrt{2})$ (proved analytically using $-\ln(1-p) \le p/(1-p)$ on $(0, p_0]$ and the antidegradability zero-capacity result $Q(\mathcal{C}_p) = 0$ on $(p_0, 1-1/\sqrt{2})$, since the Smith–Smolin entropy formula applies only up to $p_0$).
+   - At small $p$, it exceeds $Q^{(1)}(\mathcal{C}_p) = 1 - 2H_2(p)$ by $+2p + O(p^2\log(1/p))$ (`+0.020139` at $p=0.01$, `+0.039831` at $p=0.02$). Based on the sampled feasible upper bounds in `independent_check.py` Section 4 (not global lower bounds on the non-convex 3-parameter KFG minimum), the crossovers are **numerically estimated** at $p^*_{\mathrm{LLS/SS}} \approx 0.008234$ (LLS, `arXiv:1705.04335`), $p^*_{\mathrm{Wang/SS}} \approx 0.063763$ (Wang, `[Wan21]`, KFG $a=b=1, c=0$), and $p^*_{\mathrm{KFG/SS}} \approx 0.099597$ (KFG $Q_{f\min}$, `arXiv:2008.02461` Sec. 5.5).
+   - Accordingly, KFG $Q_{f\min}$ is **numerically estimated** tightest on $(0, 0.099597)$ (strictly below Smith–Smolin at every sampled $p \le 0.090$), and **Smith–Smolin is numerically estimated tightest** among the five compared families on **$p \in [0.0996, p_0 \approx 0.14645]$**, closing cleanly to $0$ at $p_0$.
+3. **Certified Shorter-Block Permutation-Invariant $Y$-Parity Dicke Lower Bounds ($n \le 29$, $p \le 0.1180$) & Literature Positioning**:
+   Generalizing Bhalerao–Leditzky (`arXiv:2508.09978`, Sec. 5.1.2 & Sec. 6.2.1, convex i.i.d. mixtures $\frac{1}{2}(\psi_1^{\otimes n} + \psi_2^{\otimes n})$ peaking around $n=18$) to entangled $Y$-parity $\mathrm{Sym}^n(\mathbb{C}^2)$ purifications beats exact $Q^{(1)}(\mathcal{C}_p) = \max\{0, 1-2H_2(p)\}$ at $p = 0.1095$ ($n=3$: $[+0.0037717580028, +0.0037717580029] > +0.003189$) and certifies positive rates up to $p = 59/500 = 0.1180$ ($n=29$: $[+0.0000197571658, +0.0000197572264]$).
+   - **Higher thresholds in subsequent literature**: Agarwal et al. (`arXiv:2605.09138v2`, §4.2, full symmetric-subspace rank-two inputs) report $p \approx 0.118371$ at $n = 30$ (floating-point $I_c = 10^{-7}$ thresholds, starting to beat Bhalerao–Leditzky at $n=12$), and Épi (`arXiv:2610.24944`, App. A.11) reports an interval-certified 40-qubit threshold $p_{\mathrm{XZ}} = 1198803/10000000 = 0.1198803$ (giving the current open interval $p_{\mathrm{th}} \in [0.1198803, (2-\sqrt{2})/4]$).
+   - **Specific contribution here**: explicit shorter-block ($n = 3, 5, 7, 11, 15, 19, 25, 27, 29$) rational $Y$-parity Dicke witnesses (denominator $10^7$) with certified positive per-qubit rates well above $10^{-7}$ (including block lengths $n = 5, 7, 11, 19, 25, 29$ not plotted in Agarwal et al. Fig. 2), verified by a stdlib-only zero-float 65-digit interval verifier (`verify.py`) and independently cross-checked without Schur–Weyl/Vandermonde code via 100-digit elementary $Y$-basis Krawtchouk–singlet Gram reduction (`independent_check.py`).
 
 ## Results Table
 
 All certified $Y$-$\mathrm{Sym}^n$ bounds below are strict 65-digit outward-rounded brackets (`verify.py`) confirmed by 100-digit elementary $Y$-basis Krawtchouk–singlet reduction (`independent_check.py`):
 
-| $p$ | $Q^{(1)}$ | Shor $[[5\times 39,1]]$ | Certified $Y$-$\mathrm{Sym}^n$ Outward Interval ($n$) | LLS (`opt_s`) | KFG $Q_{f\min}$ | Smith–Smolin | Max-Rains $\Upsilon$ |
+| $p$ | $Q^{(1)}$ | Shor $[[5\times 39,1]]$ | Certified $Y$-$\mathrm{Sym}^n$ Outward Interval ($n$) | LLS (`opt_s`) | KFG (sampled) | Smith–Smolin | Max-Rains $\Upsilon$ |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 0.0100 | +0.838414 | — | — | 0.862048 | **0.841360** | 0.858552 | 0.971001 |
 | 0.0200 | +0.717119 | +0.005020 | — | 0.799788 | **0.727307** | 0.756950 | 0.941707 |
@@ -46,7 +48,7 @@ All certified $Y$-$\mathrm{Sym}^n$ bounds below are strict 65-digit outward-roun
 - `independent_check.py`: Independent verifier checking (1) Smith–Smolin Choi/Kraus identities ($< 10^{-15}$), (2) direct $2^{n+1}$-dimensional full Kraus density-matrix simulations for $n \in \{3, 5, 7, 9\}$ ($< 7\times 10^{-16}$), (3) **elementary 100-digit `mpmath` $Y$-basis Krawtchouk–singlet Gram reduction** (zero Schur–Weyl/Vandermonde code) covering all 10 certified witnesses ($n=3..29$) plus float64 Fourier Schur–Weyl checks, (4) `bounds_table` 100-digit checks, and (5) global mixed-input $Q^{(1)}$ optimality + 5-way literature UB comparison (`LLS`, `Wang`, `KFG Q_fmin`, `Smith–Smolin`, `Max-Rains`).
 - `check_output.txt`: Verbatim stdout of running both checks (`VERIFY_EXIT=0`, `INDEP_EXIT=0`).
 - `proof.md`: Complete rigorous proofs, prior-literature attribution/comparisons, and open-part boundaries.
-- `log.md`, `issue_draft.md`, `recheck_comment.md`, `review_reply.md`, `LICENSE`.
+- `log.md`, `trace/trace.jsonl`, `trace/README.md`, `LICENSE`.
 
 ## Reproduction
 
@@ -62,3 +64,5 @@ OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 python3 -I -B indepen
 - F. Kianvash, M. Fanizza, and V. Giovannetti, *Bounding the quantum capacity with flagged extensions*, Quantum 6, 647 (2022) (arXiv:2008.02461).
 - S. Bhalerao and F. Leditzky, *Improving quantum communication rates with permutation-invariant codes*, IEEE Trans. Inf. Theory (2026) (arXiv:2508.09978).
 - J. Fern and K. B. Whaley, *New lower bounds on the non-zero capacity of Pauli channels*, Phys. Rev. A (2008) (arXiv:0708.1597).
+- A. Agarwal, A. R. Kalra, S. Lee, D. Leung, L. Schaeffer, P. Sinha, and G. Smith, *Enhanced quantum capacity thresholds from symmetry*, arXiv:2605.09138v2 (2026).
+- Y. Huang et al., *Épi: Towards a Persistent, Self-Improving Agent for Autonomous Research*, arXiv:2610.24944 (2026).

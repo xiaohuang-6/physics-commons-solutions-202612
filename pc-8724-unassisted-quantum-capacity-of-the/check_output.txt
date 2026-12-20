@@ -36,19 +36,19 @@ VERIFY_EXIT=0
   Antidegradability Phi o C_p0^c == C_p0 max diff = 4.44e-16
 
 === 2. Cross-check Y-parity Sym^n witnesses (100-digit Krawtchouk-singlet + Fourier Schur-Weyl + 2^{n+1} DM for n<=9) ===
-  crossover_n3_p0.1095  : Kraw100=0.00377175800287508 (diff JSON=1.67e-16) | SchurF64 diff=1.48e-16 | Full 2^4 DM diff=1.91e-17
-  superadd_n3_p0.1100   : Kraw100=0.00284283880968729 (diff JSON=3.13e-16) | SchurF64 diff=2.96e-16 | Full 2^4 DM diff=4.61e-16
-  ysy_n5_p0.1120        : Kraw100=0.000617969984154561 (diff JSON=2.15e-16) | SchurF64 diff=1.78e-16 | Full 2^6 DM diff=1.40e-16
-  ysy_n7_p0.1130        : Kraw100=0.000226991247458374 (diff JSON=4.21e-16) | SchurF64 diff=1.27e-16 | Full 2^8 DM diff=1.67e-16
+  crossover_n3_p0.1095  : Kraw100=0.00377175800287508 (diff JSON=1.67e-16) | SchurF64 diff=1.48e-16 | Full 2^4 DM diff=2.77e-16
+  superadd_n3_p0.1100   : Kraw100=0.00284283880968729 (diff JSON=3.13e-16) | SchurF64 diff=5.92e-16 | Full 2^4 DM diff=1.69e-17
+  ysy_n5_p0.1120        : Kraw100=0.000617969984154561 (diff JSON=2.15e-16) | SchurF64 diff=8.88e-17 | Full 2^6 DM diff=1.26e-16
+  ysy_n7_p0.1130        : Kraw100=0.000226991247458374 (diff JSON=4.21e-16) | SchurF64 diff=2.54e-16 | Full 2^8 DM diff=4.03e-17
   ysy_n11_p0.1140       : Kraw100=0.000125508166756076 (diff JSON=5.23e-15) | SchurF64 diff=1.61e-16
-  ysy_n15_p0.1150       : Kraw100=0.000103296066044415 (diff JSON=7.25e-14) | SchurF64 diff=1.18e-16
-  ysy_n19_p0.1160       : Kraw100=6.72990154215805e-5 (diff JSON=4.43e-14) | SchurF64 diff=9.35e-17
-  ysy_n25_p0.1170       : Kraw100=6.31821451786958e-5 (diff JSON=0.00e+00) | SchurF64 diff=2.50e-11
-  ysy_n27_p0.1175       : Kraw100=3.97924831527639e-5 (diff JSON=1.53e-13) | SchurF64 diff=8.70e-11
+  ysy_n15_p0.1150       : Kraw100=0.000103296066044415 (diff JSON=7.25e-14) | SchurF64 diff=0.00e+00
+  ysy_n19_p0.1160       : Kraw100=6.72990154215805e-5 (diff JSON=4.43e-14) | SchurF64 diff=0.00e+00
+  ysy_n25_p0.1170       : Kraw100=6.31821451786958e-5 (diff JSON=0.00e+00) | SchurF64 diff=2.49e-11
+  ysy_n27_p0.1175       : Kraw100=3.97924831527639e-5 (diff JSON=1.53e-13) | SchurF64 diff=8.52e-11
   ysy_n29_p0.1180       : Kraw100=1.9757196103688e-5 (diff JSON=3.39e-21) | SchurF64 diff=3.24e-08
 
 === 2b. Explicit n=9 (2^10 = 1024-dim) full Kraus DM vs Krawtchouk vs Schur cross-check ===
-  n=9 benchmark (p=57/500): DM=-0.000240042908, Kraw100=-0.000240042908002788, diff=6.07e-16
+  n=9 benchmark (p=57/500): DM=-0.000240042908, Kraw100=-0.000240042908002788, diff=7.05e-16
 
 === 2c. Summary on float64 conditioning at n=25..29 ===
   ysy_n29_p0.1180 exact JSON = +0.000019757196; 100-digit Krawtchouk-singlet matches all JSON summaries to <= 1.6e-13 (zero Vandermonde drift; float64 Fourier offset < 4e-8).
@@ -56,8 +56,9 @@ VERIFY_EXIT=0
 === 3. 100-digit mpmath check of Smith-Smolin / Q1 / Max-Rains bounds_table ===
   -> All 16 bounds_table rows verified to < 1e-13 against 100-digit mpmath.
 
-=== 4. Mixed-input Q^(1) optimality & quantitative literature UB comparison (p in [0.005, 0.14]) ===
+=== 4. Mixed-input Q^(1) optimality, log-inequality check & quantitative literature UB comparison (p in [0.005, 0.14]) ===
   -> Global single-qubit mixed-input Q^(1)(C_p) = max{0, 1 - 2 H2(p)} verified numerically (diff < 1e-9).
+  -> Log-inequality chain -2 log2(1-p) <= (2/ln 2) p/(1-p) < 6p(1-p) < H2(2p(1-p)) verified across 1000 points in (0, p0], and Q(C_p)=0 < 1+2 log2(1-p) verified on (p0, 1-1/sqrt(2)).
   p=0.005 | Q1=0.909171 | LLS=0.915843 | Wang=0.910637 | KFG=0.910007 | SS=0.919253 | Rains=0.985537
   p=0.010 | Q1=0.838414 | LLS=0.862048 | Wang=0.843462 | KFG=0.841360 | SS=0.858552 | Rains=0.971001
   p=0.020 | Q1=0.717119 | LLS=0.799788 | Wang=0.734013 | KFG=0.727307 | SS=0.756950 | Rains=0.941707
@@ -71,5 +72,7 @@ VERIFY_EXIT=0
   p=0.120 | Q1=0.000000 | LLS=1.709865 | Wang=0.243556 | KFG=0.161319 | SS=0.123396 | Rains=0.631151
   p=0.130 | Q1=0.000000 | LLS=1.914907 | Wang=0.224661 | KFG=0.135907 | SS=0.075537 | Rains=0.598175
   p=0.140 | Q1=0.000000 | LLS=2.119607 | Wang=0.209132 | KFG=0.114404 | SS=0.029169 | Rains=0.564817
+  Numerical crossover estimates (sampled feasible bounds, not global lower bounds on KFG Q_fmin): LLS/SS~0.008234, LLS=1~0.069381 (LLS(0.07)=1.006148), Wang/SS~0.063763, KFG(branch)/SS~0.099597
+  Feasible branch check at p=0.099592: KFG=0.226436 < SS=0.226444; at p=0.099600: KFG=0.226406 > SS=0.226402
 INDEPENDENT CHECK PASSED.
 INDEP_EXIT=0

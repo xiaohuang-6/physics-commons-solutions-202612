@@ -520,8 +520,8 @@ def main():
         assert row["best_provable_lb"] < float(ub_mp)
     print(f"  -> All {len(cert['bounds_table'])} bounds_table rows verified to < 1e-13 against 100-digit mpmath.")
 
-    print("\n=== 4. Mixed-input Q^(1) optimality & quantitative literature UB comparison (p in [0.005, 0.14]) ===")
-    from scipy.optimize import minimize, minimize_scalar
+    print("\n=== 4. Mixed-input Q^(1) optimality, log-inequality check & quantitative literature UB comparison (p in [0.005, 0.14]) ===")
+    from scipy.optimize import brentq, minimize, minimize_scalar
 
     def max_single_use_ic(p_val):
         q = [(1.0 - p_val) ** 2, p_val * (1.0 - p_val), p_val ** 2, p_val * (1.0 - p_val)]
@@ -562,6 +562,29 @@ def main():
         assert abs(q1_num - q1_th) < 1e-9, f"Q^(1) mismatch at p={p_tst}: {q1_num} vs {q1_th}"
     print("  -> Global single-qubit mixed-input Q^(1)(C_p) = max{0, 1 - 2 H2(p)} verified numerically (diff < 1e-9).")
 
+    # Verify corrected analytical comparison Q_UB^SS(p) < Upsilon(C_p) on (0, p0] and Q(C_p) = 0 < Upsilon(C_p) on (p0, 1 - 1/sqrt(2))
+    assert 4 * mp_h2(mp.mpf(1) / 4) > 3
+    assert (1 - p0_mp) ** 2 > mp.mpf(1) / (3 * mp.log(2))
+    for idx in range(1, 1001):
+        pk = p0_mp * idx / 1000
+        lhs = (2 / mp.log(2)) * (pk / (1 - pk))
+        mid = 6 * pk * (1 - pk)
+        h2f = mp_h2(2 * pk * (1 - pk))
+        neg2lg = -2 * mp.log(1 - pk, 2)
+        ss_pk = mp_h2((1 - 2 * pk) ** 2 / 2) - h2f
+        rains_pk = 1 + 2 * mp.log(1 - pk, 2)
+        assert neg2lg <= lhs < mid < h2f
+        assert ss_pk <= 1 - h2f < rains_pk
+    p_hi_rains = 1 - 1 / mp.sqrt(2)
+    for frac_t in [mp.mpf("0.1"), mp.mpf("0.5"), mp.mpf("0.9")]:
+        pk = p0_mp + frac_t * (p_hi_rains - p0_mp)
+        assert 0 < 1 + 2 * mp.log(1 - pk, 2)
+    print(
+        "  -> Log-inequality chain -2 log2(1-p) <= (2/ln 2) p/(1-p) < 6p(1-p) < H2(2p(1-p)) "
+        "verified across 1000 points in (0, p0], and Q(C_p)=0 < 1+2 log2(1-p) verified on (p0, 1-1/sqrt(2))."
+    )
+
+    # Sampled feasible upper bounds (note: opt_kfg_mp returns a valid feasible upper bound on Q_fmin, NOT a global lower bound)
     comp_ps = ["0.005", "0.01", "0.02", "0.04", "0.06", "0.08", "0.09", "0.10", "0.11", "0.118", "0.12", "0.13", "0.14"]
     for p_s in comp_ps:
         pm = mp.mpf(p_s)
@@ -587,6 +610,35 @@ def main():
             f"  p={pf:5.3f} | Q1={float(q1_v):.6f} | LLS={float(lls_v):.6f} | Wang={float(wang_v):.6f} | "
             f"KFG={float(kfg_v):.6f} | SS={float(ss_v):.6f} | Rains={float(rains_v):.6f}"
         )
+
+    def ss_float(pf_val):
+        pm_val = mp.mpf(str(pf_val))
+        return float(mp_h2((1 - 2 * pm_val) ** 2 / 2) - mp_h2(2 * pm_val * (1 - pm_val)))
+
+    def lls_float(pf_val):
+        pm_val = mp.mpf(str(pf_val))
+        q1_val = max(mp.mpf(0), 1 - 2 * mp_h2(pm_val))
+        res_val = minimize_scalar(lambda s: lls_eta_from_s(pf_val, s), bounds=(0.0, 0.5), method="bounded")
+        return float(q1_val + lls_f1_mp(mp.mpf(str(res_val.fun))))
+
+    def kfg_branch_float(pf_val):
+        pm_val = mp.mpf(str(pf_val))
+        a_val = mp.sqrt((1 - 2 * pm_val) / (1 - pm_val))
+        return float(kfg_eval_mp(pf_val, a_val, 1, 0))
+
+    p_lls_ss = brentq(lambda x: lls_float(x) - ss_float(x), 0.005, 0.01)
+    p_lls_1 = brentq(lambda x: lls_float(x) - 1.0, 0.06, 0.08)
+    p_wang_ss = brentq(lambda x: float(kfg_eval_mp(x, 1, 1, 0)) - ss_float(x), 0.06, 0.07)
+    p_kfg_ss = brentq(lambda x: kfg_branch_float(x) - ss_float(x), 0.095, 0.105)
+    print(
+        f"  Numerical crossover estimates (sampled feasible bounds, not global lower bounds on KFG Q_fmin): "
+        f"LLS/SS~{p_lls_ss:.6f}, LLS=1~{p_lls_1:.6f} (LLS(0.07)={lls_float(0.07):.6f}), "
+        f"Wang/SS~{p_wang_ss:.6f}, KFG(branch)/SS~{p_kfg_ss:.6f}"
+    )
+    print(
+        f"  Feasible branch check at p=0.099592: KFG={kfg_branch_float(0.099592):.6f} < SS={ss_float(0.099592):.6f}; "
+        f"at p=0.099600: KFG={kfg_branch_float(0.0996):.6f} > SS={ss_float(0.0996):.6f}"
+    )
     print("INDEPENDENT CHECK PASSED.")
 
 
