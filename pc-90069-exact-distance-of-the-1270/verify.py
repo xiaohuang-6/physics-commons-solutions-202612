@@ -4,13 +4,18 @@ Deterministic, zero-float exact verifier for PC-90069
 ("Exact distance of the [[1270,260]] Kasai pair-partition extension (P = 127)").
 Uses ONLY Python standard library exact integer and bitmask F_2 arithmetic.
 Verifies rebuilt H_X, H_Z directly against public code7.json (raw SHA-256, canonical
-(hx, hz) SHA-256, and exact entrywise matrix equality), plus CSS structure, ranks,
-X/Z involution, logical witnesses, pure-Python BnB exclusion (d >= 10), and 7 controls.
+(hx, hz) SHA-256, and exact entrywise matrix equality), provides independent checks of
+the known structural properties from arXiv:2611.28847v1 (CSS orthogonality, Tanner
+girth 6 from Table 1, even-weight kernels, k = 260, and X/Z symmetry via the published
+sector_exchange composed with a simultaneous cyclic shift of +82 mod 127), verifies
+independent weight-50/52 logical witnesses, runs pure-Python BnB exclusion (d >= 10),
+and checks 8 adversarial negative controls.
 """
 
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import hashlib
 import json
 import sys
@@ -155,7 +160,7 @@ def verify_logical_witness(
     return v.bit_count()
 
 
-def verify_xz_isomorphism(hx_masks: list[int], hz_masks: list[int], iso: dict, n: int, P: int) -> list[int]:
+def verify_xz_isomorphism(hx_masks: list[int], hz_masks: list[int], iso: dict, n: int, P: int) -> tuple[list[int], list[int]]:
     m = iso["m"]
     rp = iso["row_perm"]
     cp = iso["col_perm"]
@@ -195,7 +200,94 @@ def verify_xz_isomorphism(hx_masks: list[int], hz_masks: list[int], iso: dict, n
             zm ^= lsb
         if mapped_z != row_x:
             raise ValueError(f"X/Z matrix identity fails on row {r_z}")
-    return q_perm
+    return q_perm, r_perm
+
+
+def simultaneous_cyclic_shift(idx: int, shift: int, P: int) -> int:
+    blk, pos = divmod(idx, P)
+    return blk * P + ((pos + shift) % P)
+
+
+def verify_kasai_sector_exchange_relation(
+    hx_rows: list[list[int]],
+    hz_rows: list[list[int]],
+    hx_masks: list[int],
+    hz_masks: list[int],
+    q_perm: list[int],
+    r_perm: list[int],
+    kasai_ref: dict,
+    n: int,
+    P: int,
+    kasai_campaign_path: Path | None = None,
+) -> None:
+    se_k, r_k = verify_xz_isomorphism(hx_masks, hz_masks, kasai_ref, n, P)
+    se_sha = hashlib.sha256(json.dumps(se_k, separators=(",", ":")).encode()).hexdigest()
+    if se_sha != kasai_ref["sector_exchange_canonical_sha256"]:
+        raise ValueError(
+            f"Reconstructed Kasai sector_exchange SHA-256 mismatch: got {se_sha}, "
+            f"expected {kasai_ref['sector_exchange_canonical_sha256']}"
+        )
+
+    post_s = kasai_ref["post_shift_mod_127"]
+    pre_s = kasai_ref["pre_shift_mod_127"]
+    if (post_s + pre_s) % P != 0:
+        raise ValueError(f"Inconsistent post/pre shifts: {post_s} + {pre_s} != 0 mod {P}")
+    for x in range(n):
+        if q_perm[x] != simultaneous_cyclic_shift(se_k[x], post_s, P):
+            raise ValueError(f"q_perm({x}) != T_{post_s}(sector_exchange({x}))")
+        if q_perm[x] != se_k[simultaneous_cyclic_shift(x, pre_s, P)]:
+            raise ValueError(f"q_perm({x}) != sector_exchange(T_{pre_s}({x}))")
+    m_rows = len(hx_masks)
+    for u in range(m_rows):
+        if r_perm[u] != simultaneous_cyclic_shift(r_k[u], post_s, P):
+            raise ValueError(f"r_perm({u}) != T_{post_s}^row(r_K({u}))")
+        if r_perm[u] != r_k[simultaneous_cyclic_shift(u, pre_s, P)]:
+            raise ValueError(f"r_perm({u}) != r_K(T_{pre_s}^row({u}))")
+
+    if kasai_campaign_path is not None:
+        if not kasai_campaign_path.exists():
+            raise FileNotFoundError(f"Kasai campaign input not found: {kasai_campaign_path}")
+        raw = kasai_campaign_path.read_bytes()
+        raw_sha = hashlib.sha256(raw).hexdigest()
+        if raw_sha != kasai_ref["campaign_input_sha256"]:
+            raise ValueError(
+                f"j4__campaign_input_P127.json SHA-256 mismatch: got {raw_sha}, "
+                f"expected {kasai_ref['campaign_input_sha256']}"
+            )
+        payload = json.loads(raw.decode("utf-8"))
+        if payload.get("hx") != hx_rows or payload.get("hz") != hz_rows:
+            raise ValueError("j4__campaign_input_P127.json matrices do not match code7.json entrywise")
+        if payload.get("sector_exchange") != se_k:
+            raise ValueError("j4__campaign_input_P127.json sector_exchange does not match compact formula")
+
+
+def tanner_girth_from_row0(rows: list[list[int]], m_rows: int, n: int) -> int:
+    adj: list[list[int]] = [[] for _ in range(m_rows + n)]
+    for r, cols in enumerate(rows):
+        for c in cols:
+            adj[r].append(m_rows + c)
+            adj[m_rows + c].append(r)
+    dist = [-1] * (m_rows + n)
+    parent = [-1] * (m_rows + n)
+    dist[0] = 0
+    q = deque([0])
+    best = m_rows + n + 1
+    while q:
+        u = q.popleft()
+        if 2 * dist[u] >= best:
+            continue
+        for v in adj[u]:
+            if v == parent[u]:
+                continue
+            if dist[v] == -1:
+                dist[v] = dist[u] + 1
+                parent[v] = u
+                q.append(v)
+            else:
+                cyc = dist[u] + dist[v] + 1
+                if cyc < best:
+                    best = cyc
+    return best
 
 
 def verify_bnb_exclude_weight8(rows_Z: list[list[int]], n: int, P: int) -> int:
@@ -297,6 +389,8 @@ def run_negative_controls(
     hz_rows: list[list[int]],
     hx_masks: list[int],
     hz_masks: list[int],
+    q_perm: list[int],
+    r_perm: list[int],
     pivX: list[int],
     rrefX: list[int],
     pivZ: list[int],
@@ -369,6 +463,20 @@ def run_negative_controls(
             lambda: verify_against_code7(hx_rows, hz_rows, cert, tf_path),
         )
 
+    # Control 8: Corrupt simultaneous cyclic shift (+82 -> +83 mod 127) relative to Kasai sector_exchange
+    bad_kasai = {
+        k: (list(v) if isinstance(v, list) else v)
+        for k, v in cert["kasai_sector_exchange_reference"].items()
+    }
+    bad_kasai["post_shift_mod_127"] = 83
+    bad_kasai["pre_shift_mod_127"] = 44
+    expect_reject(
+        "Control 8 (corrupt cyclic shift vs Kasai sector_exchange)",
+        lambda: verify_kasai_sector_exchange_relation(
+            hx_rows, hz_rows, hx_masks, hz_masks, q_perm, r_perm, bad_kasai, 1270, 127
+        ),
+    )
+
     return msgs
 
 
@@ -379,6 +487,12 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=DEFAULT_CODE7_PATH,
         help="Path to frozen public code7.json (defaults to vendored submission/code7.json).",
+    )
+    parser.add_argument(
+        "--kasai-campaign-json",
+        type=Path,
+        default=None,
+        help="Optional path to arXiv:2611.28847v1 ancillary j4__campaign_input_P127.json.",
     )
     args = parser.parse_args(argv)
 
@@ -394,7 +508,7 @@ def main(argv: list[str] | None = None) -> int:
     verify_against_code7(hx_rows, hz_rows, cert, args.code7_json)
     print(f"  OK: raw & canonical SHA-256 + all 508x10 entries of H_X, H_Z match {code7_label} identically.")
 
-    print("[2/7] Checking CSS commutativity, girth >= 6, and all-ones parity vector (2 | d)...")
+    print("[2/7] Independently checking CSS commutativity, girth 6 (Table 1 of arXiv:2611.28847v1), and 2 | d...")
     hx_masks = rows_to_bitmasks(hx_rows)
     hz_masks = rows_to_bitmasks(hz_rows)
     for rx in hx_masks:
@@ -414,18 +528,37 @@ def main(argv: list[str] | None = None) -> int:
             for j in range(i + 1, len(H_m)):
                 if (H_m[i] & H_m[j]).bit_count() >= 2:
                     raise ValueError(f"4-cycle found in {lbl} at ({i}, {j})")
-    print("  OK: H_X H_Z^T = 0, girth >= 6 (0 4-cycles in HX, HZ), 111...1 in row(HX) cap row(HZ) => 2 | d.")
+    gx = tanner_girth_from_row0(hx_rows, len(hx_rows), n)
+    gz = tanner_girth_from_row0(hz_rows, len(hz_rows), n)
+    if gx != 6 or gz != 6:
+        raise ValueError(f"Unexpected Tanner girth from row 0: gx={gx}, gz={gz}")
+    print("  OK: H_X H_Z^T = 0, girth = 6 (0 4-cycles; 6-cycle confirmed; matches Table 1), 111...1 in row(HX) cap row(HZ) => 2 | d.")
 
-    print("[3/7] Verifying exact GF(2) ranks and code dimension k = 260...")
+    print("[3/7] Independently verifying exact GF(2) ranks and known dimension k = 260...")
     pivX, rrefX = gf2_rref(hx_masks, n)
     pivZ, rrefZ = gf2_rref(hz_masks, n)
     if len(pivX) != 505 or len(pivZ) != 505 or (n - len(pivX) - len(pivZ)) != 260:
         raise ValueError(f"Unexpected ranks: rankX={len(pivX)}, rankZ={len(pivZ)}")
     print("  OK: rank(H_X) = rank(H_Z) = 505, k = 1270 - 505 - 505 = 260.")
 
-    print("[4/7] Verifying explicit involution X/Z matrix isomorphism H_X[r_perm, q_perm] == H_Z...")
-    q_perm = verify_xz_isomorphism(hx_masks, hz_masks, cert["x_z_isomorphism"], n, P)
-    print("  OK: exact 508x1270 X/Z involution verified (proves d_X = d_Z = d rigorously).")
+    print("[4/7] Verifying compact X/Z involution == Kasai sector_exchange followed by cyclic shift +82 mod 127...")
+    q_perm, r_perm = verify_xz_isomorphism(hx_masks, hz_masks, cert["x_z_isomorphism"], n, P)
+    verify_kasai_sector_exchange_relation(
+        hx_rows,
+        hz_rows,
+        hx_masks,
+        hz_masks,
+        q_perm,
+        r_perm,
+        cert["kasai_sector_exchange_reference"],
+        n,
+        P,
+        args.kasai_campaign_json,
+    )
+    if args.kasai_campaign_json is not None:
+        print(f"  OK: exact match to {args.kasai_campaign_json.name} (SHA-256 + hx, hz, sector_exchange) and q_perm = T_82 o sector_exchange = sector_exchange o T_45.")
+    else:
+        print("  OK: q_perm = T_82 o sector_exchange = sector_exchange o T_45 (SHA-256 04e3856a...; proves d_X = d_Z = d).")
 
     print("[5/7] Verifying independent weight-50 X/Z logicals and weight-52 X-logical (note: prior record is d <= 48)...")
     w50x = verify_logical_witness(cert["x_logical_witness_50"], n, hz_masks, pivX, rrefX, "w50_X")
@@ -441,9 +574,9 @@ def main(argv: list[str] | None = None) -> int:
     nodes = verify_bnb_exclude_weight8(hz_rows, n, P)
     print(f"  OK: 0 codewords of weight <= 8 in ker(H_Z) ({nodes} BnB nodes); with 2|d and d_X=d_Z => d >= 10 (src/bnb_lower.cpp extends to d >= 14).")
 
-    print("[7/7] Running 7 adversarial negative controls...")
+    print("[7/7] Running 8 adversarial negative controls...")
     for msg in run_negative_controls(
-        cert, hx_rows, hz_rows, hx_masks, hz_masks, pivX, rrefX, pivZ, rrefZ, args.code7_json
+        cert, hx_rows, hz_rows, hx_masks, hz_masks, q_perm, r_perm, pivX, rrefX, pivZ, rrefZ, args.code7_json
     ):
         print(f"  {msg}")
 

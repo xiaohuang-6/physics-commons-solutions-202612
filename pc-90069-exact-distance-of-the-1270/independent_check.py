@@ -7,7 +7,9 @@ Independently verifies:
      commutativity, and spectral/Tanner overlap invariants (0 4-cycles).
   2. Symbolic SymPy factorization of x^127 - 1 over F_2 into (x-1) times 18 irreducible degree-7 polynomials,
      plus exact polynomial-ring Gaussian elimination over F_2 and F_{2^7} proving rank = 1 + 18*4*7 = 505, k = 260.
-  3. Independent NumPy verification of the X/Z involution permutation and weight-50 / weight-52 logicals.
+  3. Independent NumPy verification of the X/Z involution, its exact relation to Kasai's
+     published sector_exchange (arXiv:2611.28847v1, j4__campaign_input_P127.json) via
+     a simultaneous cyclic shift of +82 mod 127, and weight-50 / weight-52 logicals.
   4. Okada-Kasai pair-partition symmetry across all 16 row-block intersections.
 """
 
@@ -130,6 +132,12 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_CODE7_PATH,
         help="Path to frozen public code7.json (defaults to vendored submission/code7.json).",
     )
+    parser.add_argument(
+        "--kasai-campaign-json",
+        type=Path,
+        default=None,
+        help="Optional path to arXiv:2611.28847v1 ancillary j4__campaign_input_P127.json.",
+    )
     args = parser.parse_args(argv)
 
     t0 = time.time()
@@ -176,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
     degs = check_sympy_galois_decomposition(cert)
     print(f"  OK: x^127-1 -> {len(degs)} factors (1 + 18*7), rank(HX)=rank(HZ)=505, k=8+18*14=260.")
 
-    print("[4/5] Checking NumPy X/Z involution & algebraic independence of weight-50 / weight-52 logicals...")
+    print("[4/5] Checking NumPy X/Z involution vs Kasai sector_exchange (shift +82 mod 127) & weight-50/52 logicals...")
     iso = cert["x_z_isomorphism"]
     q_perm = np.zeros(n, dtype=int)
     for c in range(10):
@@ -187,6 +195,35 @@ def main(argv: list[str] | None = None) -> int:
         for u in range(P):
             r_perm[r * P + u] = iso["row_perm"][r] * P + ((iso["m"] * u - iso["t_r"][r]) % P)
     assert np.array_equal(HX[r_perm][:, q_perm], HZ)
+
+    kref = cert["kasai_sector_exchange_reference"]
+    se_k = np.zeros(n, dtype=int)
+    for c in range(10):
+        for i in range(P):
+            se_k[c * P + i] = kref["col_perm"][c] * P + ((kref["m"] * i + kref["s_c"][c]) % P)
+    r_k = np.zeros(m, dtype=int)
+    for r in range(4):
+        for u in range(P):
+            r_k[r * P + u] = kref["row_perm"][r] * P + ((kref["m"] * u - kref["t_r"][r]) % P)
+    assert np.array_equal(HX[r_k][:, se_k], HZ)
+    assert np.array_equal(se_k[se_k], np.arange(n))
+    se_sha = hashlib.sha256(json.dumps(se_k.tolist(), separators=(",", ":")).encode()).hexdigest()
+    assert se_sha == kref["sector_exchange_canonical_sha256"]
+
+    def shift_arr(arr: np.ndarray, a: int) -> np.ndarray:
+        return (arr // P) * P + ((arr % P) + a) % P
+
+    post_s, pre_s = kref["post_shift_mod_127"], kref["pre_shift_mod_127"]
+    assert np.array_equal(q_perm, shift_arr(se_k, post_s))
+    assert np.array_equal(q_perm, se_k[shift_arr(np.arange(n), pre_s)])
+    assert np.array_equal(r_perm, shift_arr(r_k, post_s))
+    assert np.array_equal(r_perm, r_k[shift_arr(np.arange(m), pre_s)])
+    if args.kasai_campaign_json is not None:
+        raw_k = args.kasai_campaign_json.read_bytes()
+        assert hashlib.sha256(raw_k).hexdigest() == kref["campaign_input_sha256"]
+        payload_k = json.loads(raw_k.decode("utf-8"))
+        assert payload_k["hx"] == c7["hx"] and payload_k["hz"] == c7["hz"]
+        assert payload_k["sector_exchange"] == se_k.tolist()
 
     def np_gf2_rank(M: np.ndarray) -> int:
         A = M.copy()
@@ -219,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         v[cols] = 1
         assert np.all((H_chk @ v) % 2 == 0), f"{label} failed syndrome == 0"
         assert np_gf2_rank(np.vstack((H_stb, v[None, :])).astype(np.uint8)) == rk_s + 1, f"{label} in stabilizer space"
-    print("  OK: weight-50 X-logical, weight-50 Z-logical, and weight-52 X-logical verified via NumPy GF(2) rank.")
+    print("  OK: q_perm = T_82 o sector_exchange = sector_exchange o T_45; weight-50 X/Z and weight-52 X logicals verified via NumPy GF(2) rank.")
 
     print("[5/5] Checking pair-partition property across all 16 row-block intersections...")
     for i in range(4):

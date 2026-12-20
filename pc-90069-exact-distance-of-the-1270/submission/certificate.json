@@ -146,7 +146,54 @@
       78
     ]
   },
+  "kasai_sector_exchange_reference": {
+    "source": "Kenta Kasai, arXiv:2611.28847v1, ancillary anc/j4__campaign_input_P127.json (key: sector_exchange) and verification in anc/j4__lower34_independent_review.json (physical_sector_exchange_verified: true)",
+    "campaign_input_sha256": "20d438ee2fdfb8fc0090adeaaba5321657386fae4f96ee54f08690451d3f3d79",
+    "lower34_independent_review_sha256": "c1a0272ed07a12a25dc823243ff511e62019217b8114b144113848fb7d26a1ad",
+    "sector_exchange_canonical_sha256": "04e3856a94d88f510c0909c3914f14d8d29504ea44e6d2b9019216c0b2cb09d6",
+    "m": 126,
+    "row_perm": [
+      2,
+      1,
+      0,
+      3
+    ],
+    "col_perm": [
+      8,
+      7,
+      9,
+      4,
+      3,
+      6,
+      5,
+      1,
+      0,
+      2
+    ],
+    "t_r": [
+      82,
+      112,
+      0,
+      67
+    ],
+    "s_c": [
+      0,
+      25,
+      123,
+      26,
+      26,
+      93,
+      93,
+      25,
+      0,
+      123
+    ],
+    "post_shift_mod_127": 82,
+    "pre_shift_mod_127": 45,
+    "relation": "q_perm(x) = T_82(sector_exchange(x)) = sector_exchange(T_45(x)), where T_a(c*127 + i) = c*127 + ((i + a) mod 127)"
+  },
   "d_upper_independent_witness": 50,
+  "tanner_girth_published_table1_reference": 6,
   "d_lower_pure_python_verified": 10,
   "d_lower_cpp_verified": 14,
   "d_lower_published_agentqed_reference": 32,
